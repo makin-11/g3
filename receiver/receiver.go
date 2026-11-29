@@ -2,11 +2,11 @@ package receiver
 
 import (
 	"fmt"
-	"g2/internal/acq"
-	"g2/internal/config"
-	"g2/internal/ctx"
-	"g2/internal/gnss"
-	"g2/internal/trk"
+	"g3/acq"
+	"g3/config"
+	"g3/ctx"
+	"g3/gnss"
+	"g3/trk"
 	"math"
 )
 

@@ -1,9 +1,9 @@
 package ctx
 
 import (
-	"g2/internal/config"
-	"g2/internal/export/csv"
-	"g2/internal/gnss"
+	"g3/config"
+	"g3/export/csv"
+	"g3/gnss"
 )
 
 type Context struct {

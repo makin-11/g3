@@ -1,7 +1,7 @@
 package trk
 
 import (
-	"g2/internal/config"
+	"g3/config"
 	"math"
 )
 

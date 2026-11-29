@@ -1,6 +1,6 @@
 package trk
 
-import "g2/internal/acq"
+import "g3/acq"
 
 type DummyTracking struct{}
 

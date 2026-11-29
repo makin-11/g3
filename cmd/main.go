@@ -3,11 +3,11 @@ package main
 import (
 	"fmt"
 
-	"g2/internal/config"
-	"g2/internal/ctx"
-	"g2/internal/export/csv"
-	"g2/internal/receiver"
-	"g2/internal/source"
+	"g3/config"
+	"g3/ctx"
+	"g3/export/csv"
+	"g3/receiver"
+	"g3/source"
 	"io"
 	"log"
 )

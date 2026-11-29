@@ -1,4 +1,4 @@
-module g2
+module g3
 
 go 1.24.11
 

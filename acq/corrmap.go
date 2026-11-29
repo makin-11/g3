@@ -2,7 +2,7 @@ package acq
 
 import (
 	"fmt"
-	"g2/internal/config"
+	"g3/config"
 	"math"
 )
 
