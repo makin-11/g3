@@ -14,7 +14,7 @@ import (
 
 func main() {
 
-	csv, err := csv.New("logs")
+	csv, err := csv.New(".")
 	if err != nil {
 		log.Fatalf("csv init failed: %v", err)
 	}
