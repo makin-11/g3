@@ -2,15 +2,15 @@ package main
 
 import (
 	"fmt"
-
+	"g3"
 	"g3/config"
+	"g3/csv"
 	"g3/ctx"
-	"g3/export/csv"
-	"g3/receiver"
-	"g3/source"
 	"io"
 	"log"
 )
+
+const fn = "cmd/output_45s.bin"
 
 func main() {
 
@@ -26,12 +26,7 @@ func main() {
 	}
 	ctx := ctx.New(cfg, csv)
 
-	//fn := "iq.bin"
-	fn := "cmd/output_45s.bin"
-
-	fmt.Println("======== Read file:", fn, "========")
-
-	f, err := source.NewFileSource(fn, 4092)
+	f, err := g3.NewFileSource(fn, 4092)
 	if err != nil {
 		fmt.Println("File open error:", err)
 		return
@@ -39,7 +34,7 @@ func main() {
 	defer f.Close()
 
 	// Receiver生成
-	rx := receiver.NewReceiver(cfg, ctx)
+	rx := g3.NewReceiver(cfg, ctx)
 
 	for i := 0; i < 20000; i++ {
 		iq, err := f.ReadIQ()

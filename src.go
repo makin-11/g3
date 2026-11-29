@@ -1,4 +1,4 @@
-package source
+package g3
 
 import (
 	"fmt"

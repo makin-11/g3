@@ -1,4 +1,4 @@
-package receiver
+package g3
 
 import (
 	"fmt"
