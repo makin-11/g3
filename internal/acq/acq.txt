@@ -1,0 +1,78 @@
+package acq
+
+import "gonum.org/v1/gonum/dsp/fourier"
+
+//
+// ---- CodeFreqs: PRNごとの code FFT（共役済）キャッシュ ----
+//
+
+//
+// ---- Acquirer: 相関器（FFTベース） ----
+//
+
+type Acquirer struct {
+	fft *fourier.CmplxFFT
+
+	iqFreq []complex128
+	mix    []complex128
+	corr   []complex128
+
+	codes *CodeFreqs
+}
+
+func NewAcquirer(n int, codes *CodeFreqs) *Acquirer {
+	return &Acquirer{
+		fft:   fourier.NewCmplxFFT(n),
+		iqFreq: make([]complex128, n),
+		mix:    make([]complex128, n),
+		corr:   make([]complex128, n),
+		codes:  codes,
+	}
+}
+
+// Correlate: iq と指定PRNのcodeで相関を計算
+func (a *Acquirer) Correlate(iq []complex128, prn int) []complex128 {
+	// FFT(iq)
+	a.iqFreq = a.fft.Coefficients(a.iqFreq[:0], iq)
+
+	codeFreq := a.codes.Get(prn)
+
+	// 周波数領域で乗算（codeは共役済）
+	for i := range a.iqFreq {
+		a.mix[i] = a.iqFreq[i] * codeFreq[i]
+	}
+
+	// IFFT → 相関
+	a.corr = a.fft.Sequence(a.corr[:0], a.mix)
+
+	return a.corr
+}
+
+//
+// ---- Peak検出（シンプル版） ----
+//
+
+type Result struct {
+	PRN   int
+	Delay int
+	Power float64
+}
+
+func DetectPeak(corr []complex128, prn int) Result {
+	maxIdx := 0
+	maxVal := 0.0
+
+	for i, v := range corr {
+		p := real(v)*real(v) + imag(v)*imag(v)
+		if p > maxVal {
+			maxVal = p
+			maxIdx = i
+		}
+	}
+
+	return Result{
+		PRN:   prn,
+		Delay: maxIdx,
+		Power: maxVal,
+	}
+}

@@ -1,0 +1,26 @@
+fs: 4.092e6
+
+acq:
+  fftSize: 4092
+  fdMax: 5000
+  fdStep: 250
+  cohMs: 10
+
+fll:
+  bn: 15.0   # low C/n 20.Hz
+  ti: 0.001 # integration time[s]
+  sumCnt: 1 # lowC/n 5
+  pullIn: 1000 # [ms]
+  lockHz: 10.0 # [Hz]
+  varHz: 10.0
+
+pll:
+  bn: 10.0
+  ti: 0.001
+  sumCnt: 1
+  pullIn: 1000 # [ms]
+
+dll:
+  bn: 1.0
+  ti: 0.01
+  distance: 0.5
