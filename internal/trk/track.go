@@ -1,10 +1,10 @@
 package trk
 
 import (
-	"g3/acq"
-	"g3/config"
-	"g3/ctx"
-	"g3/gnss"
+	"g3/internal/acq"
+	"g3/internal/config"
+	"g3/internal/ctx"
+	"g3/internal/gnss"
 	"math"
 )
 

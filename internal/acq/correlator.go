@@ -1,9 +1,9 @@
 package acq
 
 import (
-	"g3/config"
-	"g3/ctx"
-	"g3/gnss"
+	"g3/internal/config"
+	"g3/internal/ctx"
+	"g3/internal/gnss"
 
 	"gonum.org/v1/gonum/dsp/fourier"
 )

@@ -1,7 +1,7 @@
 package ctx
 
 import (
-	"g3/gnss"
+	"g3/internal/gnss"
 
 	"gonum.org/v1/gonum/dsp/fourier"
 )

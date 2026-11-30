@@ -3,7 +3,7 @@ package ctx
 import (
 	"math"
 
-	"g3/config"
+	"g3/internal/config"
 )
 
 type LUT struct {

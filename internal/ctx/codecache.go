@@ -1,8 +1,8 @@
 package ctx
 
 import (
-	"g3/code"
-	"g3/gnss"
+	"g3/internal/code"
+	"g3/internal/gnss"
 )
 
 type Code struct {

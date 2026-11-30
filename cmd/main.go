@@ -3,9 +3,9 @@ package main
 import (
 	"fmt"
 	"g3"
-	"g3/config"
-	"g3/csv"
-	"g3/ctx"
+	"g3/internal/config"
+	"g3/internal/csv"
+	"g3/internal/ctx"
 	"io"
 	"log"
 )
