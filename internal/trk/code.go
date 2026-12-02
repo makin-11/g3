@@ -13,7 +13,7 @@ type kode struct {
 	codeLen     int     // コード長 (1023)
 }
 
-func newCode(dll config.DLLConfig, nominalRate float64, freqHz float64, codeLen int) *kode {
+func newCode(dll config.DLLCfg, nominalRate float64, freqHz float64, codeLen int) *kode {
 	return &kode{
 		dll:         newDLL(dll),
 		nominalRate: nominalRate,

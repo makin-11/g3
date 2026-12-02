@@ -11,10 +11,10 @@ type grid struct {
 	max, step    float64
 	bins, phases int
 	vals         [][]float64
-	need, ctr    int
+	need, cnt    int
 }
 
-func newGrid(cfg *config.Config) *grid {
+func newGrid(cfg *config.Cfg) *grid {
 	fb := cfg.FreqBins()
 	n := cfg.Acq.FFTSize
 	m := &grid{
@@ -35,7 +35,7 @@ func newGrid(cfg *config.Config) *grid {
 }
 
 func (g *grid) reset() {
-	g.ctr = 0
+	g.cnt = 0
 }
 
 func (g *grid) doppler(n int) float64 {

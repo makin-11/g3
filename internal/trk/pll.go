@@ -22,7 +22,7 @@ type PLL struct {
 	stats           *movingStats
 }
 
-func newPLL(cfg config.PLLConfig) *PLL {
+func newPLL(cfg config.PLLCfg) *PLL {
 	p := &PLL{
 		bn:    cfg.Bn,
 		ti:    cfg.Ti,

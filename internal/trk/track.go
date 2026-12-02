@@ -36,7 +36,7 @@ type L1CA struct {
 	cn0 *CN0
 }
 
-func NewL1CA(key gnss.SigKey, rpl *code.Code, cfg *config.Config) *L1CA {
+func NewL1CA(key gnss.SigKey, rpl *code.Code, cfg *config.Cfg) *L1CA {
 
 	l := &L1CA{
 		key:     key,

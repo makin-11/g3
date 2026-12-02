@@ -7,14 +7,14 @@ import (
 	"gopkg.in/yaml.v2"
 )
 
-type AcqConfig struct {
-	FFTSize int     `yaml:"fftSize"`
+type AcqCfg struct {
+	FFTSize int     `yaml:"fftSize"` // FFTSizeは信号ごとに決まるので、Configに書くべきじゃないかも。信号仕様から導くべき。
 	FdMax   float64 `yaml:"fdMax"`
 	FdStep  float64 `yaml:"fdStep"`
 	CohMs   float64 `yaml:"cohMs"`
 }
 
-type FLLConfig struct {
+type FLLCfg struct {
 	Bn     float64 `yaml:"bn"`
 	Ti     float64 `yaml:"ti"`
 	SumCnt int     `yaml:"sumCnt"`
@@ -23,42 +23,45 @@ type FLLConfig struct {
 	VarHz  float64 `yaml:"varHz"`
 }
 
-type PLLConfig struct {
+type PLLCfg struct {
 	Bn     float64 `yaml:"bn"`
 	Ti     float64 `yaml:"ti"`
 	SumCnt int     `yaml:"sumCnt"`
 	PullIn int     `yaml:"pullIn"`
 }
 
-type DLLConfig struct {
+type DLLCfg struct {
 	Bn       float64 `yaml:"bn"`
 	Ti       float64 `yaml:"ti"`
 	Distance float64 `yaml:"distance"`
 }
 
-type Config struct {
-	Fs  float64   `yaml:"fs"`
-	Acq AcqConfig `yaml:"acq"`
-	FLL FLLConfig `yaml:"fll"`
-	PLL PLLConfig `yaml:"pll"`
-	DLL DLLConfig `yaml:"dll"`
+type Cfg struct {
+	Fs  float64 `yaml:"fs"`
+	Acq AcqCfg  `yaml:"acq"`
+	FLL FLLCfg  `yaml:"fll"`
+	PLL PLLCfg  `yaml:"pll"`
+	DLL DLLCfg  `yaml:"dll"`
 }
 
-func (c *Config) Ts() float64 {
+func (c *Cfg) Ts() float64 {
 	return 1.0 / c.Fs
 }
 
-func (c *Config) FreqBins() int {
+func (c *Cfg) FreqBins() int {
 	return int(2*c.Acq.FdMax/c.Acq.FdStep) + 1
 }
+func (c *Cfg) FFTSize() int {
+	return c.Acq.FFTSize
+}
 
-func Load(path string) (*Config, error) {
+func Load(path string) (*Cfg, error) {
 	b, err := os.ReadFile(path)
 	if err != nil {
 		return nil, fmt.Errorf("read config: %w", err)
 	}
 
-	var cfg Config
+	var cfg Cfg
 	if err := yaml.Unmarshal(b, &cfg); err != nil {
 		return nil, fmt.Errorf("parse yaml: %w", err)
 	}

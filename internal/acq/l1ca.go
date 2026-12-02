@@ -27,7 +27,7 @@ func (a *AcqResult) init(fd float64, pha float64, cn0 float64) {
 
 }
 
-func NewL1CA(key gnss.SigKey, cfg *config.Config, code *code.Code) *L1CAAcquirer {
+func NewL1CA(key gnss.SigKey, cfg *config.Cfg, code *code.Code) *L1CAAcquirer {
 	return &L1CAAcquirer{
 		key:  key,
 		lut:  newLUT(cfg),
@@ -47,8 +47,8 @@ func (ca *L1CAAcquirer) step(iq []complex128) bool {
 			ca.grid.vals[i][j] += pwr[j]
 		}
 	}
-	ca.grid.ctr++
-	if ca.grid.ctr >= ca.grid.need {
+	ca.grid.cnt++
+	if ca.grid.cnt >= ca.grid.need {
 		return true
 
 	}

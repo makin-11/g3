@@ -16,7 +16,7 @@ type Receiver struct {
 	agc      *agc
 }
 
-func NewReceiver(cfg *config.Config) *Receiver {
+func NewReceiver(cfg *config.Cfg) *Receiver {
 
 	r := &Receiver{}
 
@@ -73,7 +73,7 @@ const (
 	Track
 )
 
-func newChannel(key gnss.SigKey, cfg *config.Config, codes *code.Code) *channel {
+func newChannel(key gnss.SigKey, cfg *config.Cfg, codes *code.Code) *channel {
 
 	// Todo: change factory pattern to avoid switch.
 	switch key.Id {

@@ -18,7 +18,7 @@ type DLL struct {
 }
 
 // NewDLL は帯域幅(bn)と積分時間(t)、チップ間隔(distance)を指定して初期化します
-func newDLL(cfg config.DLLConfig) *DLL {
+func newDLL(cfg config.DLLCfg) *DLL {
 	d := &DLL{
 		bn: cfg.Bn,
 		ti: cfg.Ti,

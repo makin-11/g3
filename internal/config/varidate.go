@@ -2,7 +2,7 @@ package config
 
 import "fmt"
 
-func (c *Config) Validate() error {
+func (c *Cfg) Validate() error {
 	if c.Fs <= 0 {
 		return fmt.Errorf("sample_rate must be > 0")
 	}

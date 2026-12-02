@@ -17,14 +17,13 @@ type correlator struct {
 	mixed     []complex128 // buffer for mixed IQ
 }
 
-func newCorrelator(key gnss.SigKey, cfg *config.Config, rpl *replica) *correlator {
-	n := cfg.Acq.FFTSize
+func newCorrelator(key gnss.SigKey, cfg *config.Cfg, rpl *replica) *correlator {
 	return &correlator{
 		signalkey: key,
 		rpl:       rpl,
-		fft:       fourier.NewCmplxFFT(n),
-		shifted:   make([]complex128, n),
-		mixed:     make([]complex128, n),
+		fft:       fourier.NewCmplxFFT(cfg.FFTSize()),
+		shifted:   make([]complex128, cfg.FFTSize()),
+		mixed:     make([]complex128, cfg.FFTSize()),
 	}
 }
 

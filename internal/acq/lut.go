@@ -10,7 +10,7 @@ type LUT struct {
 	data [][]complex128 // [freqBin][codephase]
 }
 
-func newLUT(cfg *config.Config) *LUT {
+func newLUT(cfg *config.Cfg) *LUT {
 	freqBins := cfg.FreqBins()
 	n := cfg.Acq.FFTSize
 	ts := cfg.Ts()
