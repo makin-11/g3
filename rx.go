@@ -60,7 +60,7 @@ func (r *Receiver) ProcessPrn2(iq []complex128) {
 }
 
 type channel struct {
-	signalkey gnss.SignalKey
+	signalkey gnss.SigKey
 	stage     Stage
 	acq       acq.Acquirer
 	trk       *trk.L1CA
@@ -73,7 +73,7 @@ const (
 	Track
 )
 
-func newChannel(key gnss.SignalKey, cfg *config.Config, codes *code.Code) *channel {
+func newChannel(key gnss.SigKey, cfg *config.Config, codes *code.Code) *channel {
 
 	// Todo: change factory pattern to avoid switch.
 	switch key.Id {

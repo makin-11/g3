@@ -10,14 +10,14 @@ import (
 //=========== L1CA correlator logic===================
 
 type correlator struct {
-	signalkey gnss.SignalKey
-	code      *CodeSpectrum
+	signalkey gnss.SigKey
+	code      *replica
 	fft       *fourier.CmplxFFT
 	shifted   []complex128 // buffer for doppler shifted IQ
 	mixed     []complex128 // buffer for mixed IQ
 }
 
-func newcorrelator(key gnss.SignalKey, cfg *config.Config, code *CodeSpectrum) *correlator {
+func newcorrelator(key gnss.SigKey, cfg *config.Config, code *replica) *correlator {
 	n := cfg.Acq.FFTSize
 	return &correlator{
 		signalkey: key,

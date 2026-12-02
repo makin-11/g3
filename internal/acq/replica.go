@@ -7,21 +7,21 @@ import (
 	"gonum.org/v1/gonum/dsp/fourier"
 )
 
-type CodeSpectrum struct {
-	m map[gnss.SignalKey][]complex128 // prn -> conj(code FFT)
+type replica struct {
+	m map[gnss.SigKey][]complex128 // prn -> conj(code FFT)
 }
 
-func newCodeSpectrum(n int, fs float64, codes *code.Code) *CodeSpectrum {
+func newreplica(n int, fs float64, codes *code.Code) *replica {
 	fft := fourier.NewCmplxFFT(n)
 
-	m := make(map[gnss.SignalKey][]complex128, codes.Lengh())
+	m := make(map[gnss.SigKey][]complex128, codes.Lengh())
 
 	for _, id := range gnss.AllIDs {
 		switch id {
 
 		case gnss.GPSL1CA:
 			for _, prn := range id.Prnlist() {
-				key := gnss.SignalKey{Id: id, Prn: prn}
+				key := gnss.SigKey{Id: id, Prn: prn}
 				freq := fft.Coefficients(nil, codes.Resample(key, fs))
 				for i := range freq {
 					freq[i] = complex(real(freq[i]), -imag(freq[i])) // to conj.
@@ -37,9 +37,9 @@ func newCodeSpectrum(n int, fs float64, codes *code.Code) *CodeSpectrum {
 		}
 	}
 
-	return &CodeSpectrum{m: m}
+	return &replica{m: m}
 }
 
-func (c *CodeSpectrum) Get(key gnss.SignalKey) []complex128 {
+func (c *replica) Get(key gnss.SigKey) []complex128 {
 	return c.m[key]
 }

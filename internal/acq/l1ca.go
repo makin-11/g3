@@ -9,8 +9,8 @@ import (
 //=========== L1CAAcquirer aquisition instance ===================
 
 type L1CAAcquirer struct {
-	key   gnss.SignalKey
-	rpl   *CodeSpectrum
+	key   gnss.SigKey
+	rpl   *replica
 	lut   *LUT
 	corr  *correlator // do FFT once
 	corrM *corrMap
@@ -18,7 +18,7 @@ type L1CAAcquirer struct {
 
 // Result represents the result of satellite acquisition
 type AcqResult struct {
-	Key     gnss.SignalKey
+	Key     gnss.SigKey
 	Fd      float64 // +/-Doppler frequency [Hz] from center freq.
 	CodePha float64 // Code phase
 	Cn0     float64 // AcqCn0 based on Peakpwr/NoisePwr.
@@ -33,12 +33,12 @@ func (a *AcqResult) init(fd float64, pha float64, cn0 float64) {
 
 }
 
-func NewL1CA(key gnss.SignalKey, cfg *config.Config, code *code.Code) *L1CAAcquirer {
+func NewL1CA(key gnss.SigKey, cfg *config.Config, code *code.Code) *L1CAAcquirer {
 
 	return &L1CAAcquirer{
 		key:   key,
 		lut:   newLUT(cfg),
-		corr:  newcorrelator(key, cfg, newCodeSpectrum(cfg.Acq.FFTSize, cfg.Fs, code)),
+		corr:  newcorrelator(key, cfg, newreplica(cfg.Acq.FFTSize, cfg.Fs, code)),
 		corrM: newcorrMap(cfg),
 	}
 }

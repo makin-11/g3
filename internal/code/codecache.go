@@ -5,18 +5,18 @@ import (
 )
 
 type Code struct {
-	m map[gnss.SignalKey][]int8
+	m map[gnss.SigKey][]int8
 }
 
 func NewCodeCache() *Code {
-	m := make(map[gnss.SignalKey][]int8)
+	m := make(map[gnss.SigKey][]int8)
 
 	for _, id := range gnss.AllIDs {
 		switch id {
 
 		case gnss.GPSL1CA:
 			for _, prn := range id.Prnlist() {
-				key := gnss.SignalKey{Id: id, Prn: prn}
+				key := gnss.SigKey{Id: id, Prn: prn}
 				m[key] = GenerateL1CA(prn, true)
 			}
 
@@ -29,7 +29,7 @@ func NewCodeCache() *Code {
 
 	return &Code{m: m}
 }
-func (c *Code) Get(key gnss.SignalKey) []int8 {
+func (c *Code) Get(key gnss.SigKey) []int8 {
 	return c.m[key]
 }
 
@@ -37,7 +37,7 @@ func (c *Code) Lengh() int {
 	return len(c.m)
 }
 
-func (c *Code) Resample(key gnss.SignalKey, fs float64) []complex128 {
+func (c *Code) Resample(key gnss.SigKey, fs float64) []complex128 {
 	cach := c.m[key]
 
 	spec := key.Id.Spec()

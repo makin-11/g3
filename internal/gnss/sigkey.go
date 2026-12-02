@@ -2,8 +2,8 @@ package gnss
 
 // Package gnss provides definitions and physical specifications for various
 
-// SignalKey represents a specific tracking channel configuration.
-type SignalKey struct {
+// SigKey represents a specific tracking channel configuration.
+type SigKey struct {
 	Id  ID    // SignalKey type (GPSL1CA, etc.)
 	Prn uint8 // PRN code number used for correlation
 
@@ -15,8 +15,8 @@ type SignalKey struct {
 }
 
 // GenerateSignalKeys sets all SignalKey.
-func GenerateSignalKeys() []SignalKey {
-	var out []SignalKey
+func GenerateSignalKeys() []SigKey {
+	var out []SigKey
 
 	for _, id := range AllIDs {
 		if id != 0 {
@@ -24,7 +24,7 @@ func GenerateSignalKeys() []SignalKey {
 		}
 		l := id.Prnlist()
 		for _, v := range l {
-			out = append(out, SignalKey{
+			out = append(out, SigKey{
 				Id:  id,
 				Prn: v,
 			})
