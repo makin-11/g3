@@ -2,7 +2,6 @@ package acq
 
 import (
 	"g3/internal/config"
-	"g3/internal/ctx"
 	"g3/internal/gnss"
 
 	"gonum.org/v1/gonum/dsp/fourier"
@@ -13,18 +12,16 @@ import (
 type correlator struct {
 	signalkey gnss.SignalKey
 	code      *CodeSpectrum
-	ctx       *ctx.Context
 	fft       *fourier.CmplxFFT
 	shifted   []complex128 // buffer for doppler shifted IQ
 	mixed     []complex128 // buffer for mixed IQ
 }
 
-func newcorrelator(key gnss.SignalKey, cfg *config.Config, ctx *ctx.Context, code *CodeSpectrum) *correlator {
+func newcorrelator(key gnss.SignalKey, cfg *config.Config, code *CodeSpectrum) *correlator {
 	n := cfg.Acq.FFTSize
 	return &correlator{
 		signalkey: key,
 		code:      code,
-		ctx:       ctx,
 		fft:       fourier.NewCmplxFFT(n),
 		shifted:   make([]complex128, n),
 		mixed:     make([]complex128, n),

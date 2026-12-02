@@ -3,7 +3,6 @@ package acq
 import (
 	"g3/internal/code"
 	"g3/internal/config"
-	"g3/internal/ctx"
 	"g3/internal/gnss"
 )
 
@@ -12,7 +11,7 @@ import (
 type L1CAAcquirer struct {
 	key   gnss.SignalKey
 	rpl   *CodeSpectrum
-	ctx   *ctx.Context
+	lut   *LUT
 	corr  *correlator // do FFT once
 	corrM *corrMap
 }
@@ -34,12 +33,12 @@ func (a *AcqResult) init(fd float64, pha float64, cn0 float64) {
 
 }
 
-func NewL1CA(key gnss.SignalKey, cfg *config.Config, ctx *ctx.Context, code *code.Code) *L1CAAcquirer {
+func NewL1CA(key gnss.SignalKey, cfg *config.Config, code *code.Code) *L1CAAcquirer {
 
 	return &L1CAAcquirer{
 		key:   key,
-		ctx:   ctx,
-		corr:  newcorrelator(key, cfg, ctx, newCodeSpectrum(cfg.Acq.FFTSize, cfg.Fs, code)),
+		lut:   newLUT(cfg),
+		corr:  newcorrelator(key, cfg, newCodeSpectrum(cfg.Acq.FFTSize, cfg.Fs, code)),
 		corrM: newcorrMap(cfg),
 	}
 }
@@ -47,10 +46,10 @@ func NewL1CA(key gnss.SignalKey, cfg *config.Config, ctx *ctx.Context, code *cod
 //=========== L1CAAcquirer pushes result===================
 
 func (ca *L1CAAcquirer) step(iq []complex128) bool {
-	bins := ca.ctx.LUTfreqBins()
+	bins := ca.lut.freqBins()
 
 	for i := 0; i < bins; i++ {
-		dopp := ca.ctx.LUTRow(i)         // []complex128
+		dopp := ca.lut.row(i)            // []complex128
 		pwr := ca.corr.fftCorr(iq, dopp) // []float64
 
 		for j := 0; j < len(pwr); j++ {

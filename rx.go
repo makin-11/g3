@@ -5,7 +5,6 @@ import (
 	"g3/internal/acq"
 	"g3/internal/code"
 	"g3/internal/config"
-	"g3/internal/ctx"
 	"g3/internal/gnss"
 	"g3/internal/trk"
 
@@ -17,15 +16,16 @@ type Receiver struct {
 	agc      *agc
 }
 
-func NewReceiver(cfg *config.Config, ctx *ctx.Context) *Receiver {
+func NewReceiver(cfg *config.Config) *Receiver {
 
 	r := &Receiver{}
 
 	allkey := gnss.GenerateSignalKeys()
+	codes := code.NewCodeCache()
 
 	for _, key := range allkey {
 
-		ch := newChannel(key, cfg, ctx)
+		ch := newChannel(key, cfg, codes)
 
 		r.Channels = append(r.Channels, ch)
 	}
@@ -73,9 +73,8 @@ const (
 	Track
 )
 
-func newChannel(key gnss.SignalKey, cfg *config.Config, ctx *ctx.Context) *channel {
+func newChannel(key gnss.SignalKey, cfg *config.Config, codes *code.Code) *channel {
 
-	codes := code.NewCodeCache()
 	// Todo: change factory pattern to avoid switch.
 	switch key.Id {
 	case gnss.GPSL1CA:
@@ -83,7 +82,7 @@ func newChannel(key gnss.SignalKey, cfg *config.Config, ctx *ctx.Context) *chann
 		return &channel{
 			signalkey: key,
 			stage:     Acq,
-			acq:       acq.NewL1CA(key, cfg, ctx, codes),
+			acq:       acq.NewL1CA(key, cfg, codes),
 			trk:       trk.NewL1CA(key, codes, cfg),
 		}
 	default:
