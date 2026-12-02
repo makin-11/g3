@@ -12,16 +12,18 @@ import (
 
 type correlator struct {
 	signalkey gnss.SignalKey
+	code      *CodeSpectrum
 	ctx       *ctx.Context
 	fft       *fourier.CmplxFFT
 	shifted   []complex128 // buffer for doppler shifted IQ
 	mixed     []complex128 // buffer for mixed IQ
 }
 
-func newcorrelator(key gnss.SignalKey, cfg *config.Config, ctx *ctx.Context) *correlator {
+func newcorrelator(key gnss.SignalKey, cfg *config.Config, ctx *ctx.Context, code *CodeSpectrum) *correlator {
 	n := cfg.Acq.FFTSize
 	return &correlator{
 		signalkey: key,
+		code:      code,
 		ctx:       ctx,
 		fft:       fourier.NewCmplxFFT(n),
 		shifted:   make([]complex128, n),
@@ -42,7 +44,7 @@ func (c *correlator) fftCorr(iq []complex128, localLUT []complex128) []float64 {
 	iqFreq := c.fft.Coefficients(nil, c.shifted)
 
 	// multiply with conj(code freq-domain.)
-	codeFreq := c.ctx.Replica(c.signalkey)
+	codeFreq := c.code.Get(c.signalkey)
 
 	for i := range iqFreq {
 		c.mixed[i] = iqFreq[i] * codeFreq[i]

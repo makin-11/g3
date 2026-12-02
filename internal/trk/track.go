@@ -2,8 +2,8 @@ package trk
 
 import (
 	"g3/internal/acq"
+	"g3/internal/code"
 	"g3/internal/config"
-	"g3/internal/ctx"
 	"g3/internal/gnss"
 	"math"
 )
@@ -25,10 +25,10 @@ type Result struct {
 type L1CA struct {
 	key gnss.SignalKey
 	fs  float64
-	ctx *ctx.Context
+	ctx *code.Code
 
 	carr    *carr
-	code    *code
+	kode    *kode
 	carrNCO *carrNCO
 	codeNCO *codeNCO
 
@@ -36,14 +36,14 @@ type L1CA struct {
 	cn0 *CN0
 }
 
-func NewL1CA(key gnss.SignalKey, cfg *config.Config, ctx *ctx.Context) *L1CA {
+func NewL1CA(key gnss.SignalKey, rpl *code.Code, cfg *config.Config) *L1CA {
 
 	l := &L1CA{
 		key:     key,
 		fs:      cfg.Fs,
-		ctx:     ctx,
+		ctx:     rpl,
 		carr:    newCarr(cfg.FLL, cfg.PLL),
-		code:    newCode(cfg.DLL, key.Id.CodeRate(), key.Id.FreqHz(), (key.Id.CodeLen())),
+		kode:    newCode(cfg.DLL, key.Id.CodeRate(), key.Id.FreqHz(), (key.Id.CodeLen())),
 		carrNCO: newCarrNCO(cfg.Fs),
 		codeNCO: newCodeNCO(cfg.Fs, float64(key.Id.CodeLen())),
 		agc:     newAgc(),
@@ -74,8 +74,8 @@ func (l *L1CA) Init(acq acq.AcqResult) {
 }
 
 func (l *L1CA) correlate(iqs []complex128) (float64, float64, float64, float64, float64, float64) {
-	rep := l.ctx.Code(l.key)
-	d := l.code.spacing() / 2.0
+	rep := l.ctx.Get(l.key)
+	d := l.kode.spacing() / 2.0
 	IE, QE, IP, QP, IL, QL := 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
 
 	for i := range iqs {
@@ -85,9 +85,9 @@ func (l *L1CA) correlate(iqs []complex128) (float64, float64, float64, float64, 
 
 		// --- コード位相・インデックス計算 ---
 		pha := l.codeNCO.next()
-		early := l.code.idx(pha + d)
-		prompt := l.code.idx(pha)
-		late := l.code.idx(pha - d)
+		early := l.kode.idx(pha + d)
+		prompt := l.kode.idx(pha)
+		late := l.kode.idx(pha - d)
 
 		// --- 相関積算 ---
 		eCorr := baseband * complex(float64(rep[early]), 0)
@@ -116,13 +116,10 @@ func (l *L1CA) Track(iqs []complex128) (*Result, error) {
 	if ok {
 		l.carrNCO.setLO(res.freqHz)
 	}
-	if l.code.update(l.agc.outIE, l.agc.outQE, l.agc.outIL, l.agc.outQL, res.freqHz) {
-		l.codeNCO.setRate(l.code.codeRate)
+	if l.kode.update(l.agc.outIE, l.agc.outQE, l.agc.outIL, l.agc.outQL, res.freqHz) {
+		l.codeNCO.setRate(l.kode.codeRate)
 	}
 
-	//if l.carr.state == 2 {
-	l.log(l.agc.outIP, l.agc.outQP, res.phaErr)
-	//}
 	return &Result{}, nil
 }
 
@@ -132,36 +129,6 @@ func (l *L1CA) codeIdx(phase float64) int {
 		idx += l.codeLen()
 	}
 	return idx
-}
-
-func (l *L1CA) log(i, q, phaErr float64) {
-
-	l.ctx.Csv.WriteFloat(
-		"log",
-		[]string{
-			"index",
-			"state",
-			"ncofreq(Hz)",
-			"Cn0",
-			"code rate",
-			"fli",
-			"pli",
-			"sumI",
-			"sumQ",
-			"phaseErr",
-		},
-		float64(l.ctx.LogIdx),
-		float64(l.carr.state),
-		l.carrNCO.freq,
-		l.cn0.Value(),
-		l.codeNCO.rate,
-		l.carr.fli(),
-		l.carr.pli(),
-		i,
-		q,
-		phaErr,
-	)
-	l.ctx.LogIdx++
 }
 
 type agc struct {

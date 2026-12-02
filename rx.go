@@ -3,10 +3,12 @@ package g3
 import (
 	"fmt"
 	"g3/internal/acq"
+	"g3/internal/code"
 	"g3/internal/config"
 	"g3/internal/ctx"
 	"g3/internal/gnss"
 	"g3/internal/trk"
+
 	"math"
 )
 
@@ -73,6 +75,7 @@ const (
 
 func newChannel(key gnss.SignalKey, cfg *config.Config, ctx *ctx.Context) *channel {
 
+	codes := code.NewCodeCache()
 	// Todo: change factory pattern to avoid switch.
 	switch key.Id {
 	case gnss.GPSL1CA:
@@ -80,8 +83,8 @@ func newChannel(key gnss.SignalKey, cfg *config.Config, ctx *ctx.Context) *chann
 		return &channel{
 			signalkey: key,
 			stage:     Acq,
-			acq:       acq.NewL1CA(key, cfg, ctx),
-			trk:       trk.NewL1CA(key, cfg, ctx),
+			acq:       acq.NewL1CA(key, cfg, ctx, codes),
+			trk:       trk.NewL1CA(key, codes, cfg),
 		}
 	default:
 		panic(fmt.Sprintf("unsupported signal id: %v", key.Id))

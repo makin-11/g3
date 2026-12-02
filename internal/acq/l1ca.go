@@ -1,6 +1,7 @@
 package acq
 
 import (
+	"g3/internal/code"
 	"g3/internal/config"
 	"g3/internal/ctx"
 	"g3/internal/gnss"
@@ -10,6 +11,7 @@ import (
 
 type L1CAAcquirer struct {
 	key   gnss.SignalKey
+	rpl   *CodeSpectrum
 	ctx   *ctx.Context
 	corr  *correlator // do FFT once
 	corrM *corrMap
@@ -32,12 +34,12 @@ func (a *AcqResult) init(fd float64, pha float64, cn0 float64) {
 
 }
 
-func NewL1CA(key gnss.SignalKey, cfg *config.Config, ctx *ctx.Context) *L1CAAcquirer {
+func NewL1CA(key gnss.SignalKey, cfg *config.Config, ctx *ctx.Context, code *code.Code) *L1CAAcquirer {
 
 	return &L1CAAcquirer{
 		key:   key,
 		ctx:   ctx,
-		corr:  newcorrelator(key, cfg, ctx),
+		corr:  newcorrelator(key, cfg, ctx, newCodeSpectrum(cfg.Acq.FFTSize, cfg.Fs, code)),
 		corrM: newcorrMap(cfg),
 	}
 }

@@ -5,7 +5,7 @@ import (
 	"math"
 )
 
-type code struct {
+type kode struct {
 	dll         *DLL
 	nominalRate float64
 	codeRate    float64 // 公称コードレート (L1 C/A なら 1.023 MHz)
@@ -13,8 +13,8 @@ type code struct {
 	codeLen     int     // コード長 (1023)
 }
 
-func newCode(dll config.DLLConfig, nominalRate float64, freqHz float64, codeLen int) *code {
-	return &code{
+func newCode(dll config.DLLConfig, nominalRate float64, freqHz float64, codeLen int) *kode {
+	return &kode{
 		dll:         newDLL(dll),
 		nominalRate: nominalRate,
 		ratio:       nominalRate / freqHz,
@@ -23,7 +23,7 @@ func newCode(dll config.DLLConfig, nominalRate float64, freqHz float64, codeLen 
 }
 
 // 相関結果と現在のキャリアドップラーを受け取り、DLLおよびコードNCOを更新する
-func (c *code) update(ie, qe, il, ql float64, carrDoppler float64) (updated bool) {
+func (c *kode) update(ie, qe, il, ql float64, carrDoppler float64) (updated bool) {
 	if !c.dll.update(ie, qe, il, ql) {
 		return false
 	}
@@ -39,12 +39,12 @@ func (c *code) update(ie, qe, il, ql float64, carrDoppler float64) (updated bool
 // --- 相関処理（correlate）のためのアシストメソッド ---
 
 // Early / Late 相関用のチップ間隔 (Early-Late spacing)
-func (c *code) spacing() float64 {
+func (c *kode) spacing() float64 {
 	return c.dll.d
 }
 
 // 位相からPRNインデックスを計算
-func (c *code) idx(phase float64) int {
+func (c *kode) idx(phase float64) int {
 	idx := int(math.Floor(phase)) % c.codeLen
 	if idx < 0 {
 		idx += c.codeLen
@@ -52,4 +52,4 @@ func (c *code) idx(phase float64) int {
 	return idx
 }
 
-func (c *code) dllerr() float64 { return c.dll.err }
+func (c *kode) dllerr() float64 { return c.dll.err }

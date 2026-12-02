@@ -1,7 +1,6 @@
-package ctx
+package code
 
 import (
-	"g3/internal/code"
 	"g3/internal/gnss"
 )
 
@@ -9,7 +8,7 @@ type Code struct {
 	m map[gnss.SignalKey][]int8
 }
 
-func newCodeCache() *Code {
+func NewCodeCache() *Code {
 	m := make(map[gnss.SignalKey][]int8)
 
 	for _, id := range gnss.AllIDs {
@@ -18,7 +17,7 @@ func newCodeCache() *Code {
 		case gnss.GPSL1CA:
 			for _, prn := range id.Prnlist() {
 				key := gnss.SignalKey{Id: id, Prn: prn}
-				m[key] = code.GenerateL1CA(prn, true)
+				m[key] = GenerateL1CA(prn, true)
 			}
 
 			// 将来ここに追加
@@ -30,7 +29,7 @@ func newCodeCache() *Code {
 
 	return &Code{m: m}
 }
-func (c *Code) get(key gnss.SignalKey) []int8 {
+func (c *Code) Get(key gnss.SignalKey) []int8 {
 	return c.m[key]
 }
 
@@ -38,7 +37,7 @@ func (c *Code) Lengh() int {
 	return len(c.m)
 }
 
-func (c *Code) resample(key gnss.SignalKey, fs float64) []complex128 {
+func (c *Code) Resample(key gnss.SignalKey, fs float64) []complex128 {
 	cach := c.m[key]
 
 	spec := key.Id.Spec()
