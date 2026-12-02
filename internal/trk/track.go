@@ -64,7 +64,7 @@ func (l *L1CA) codeLen() int {
 
 func (l *L1CA) Init(acq acq.AcqResult) {
 	// code nco :0.0 ~1023.0
-	l.codeNCO.phase = float64(acq.CodePha) * (l.codeRate() / l.fs)
+	l.codeNCO.phase = float64(acq.Pha) * (l.codeRate() / l.fs)
 	codeDoppler := (acq.Fd) * (l.codeRate() / l.freqHz())
 	l.codeNCO.setRate(l.codeRate() + codeDoppler)
 

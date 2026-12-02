@@ -6,28 +6,23 @@ import (
 	"math"
 )
 
-//=========== L1CA aqc judgement logic ===================
-
-type corrMap struct {
-	max        float64
-	step       float64
-	freqBins   int
-	codePhases int
-	vals       [][]float64
-
-	need      int
-	collected int
+// grid represents FFT correlated power for each freqbins.bins:freqbins,phases:code phases.
+type grid struct {
+	max, step    float64
+	bins, phases int
+	vals         [][]float64
+	need, ctr    int
 }
 
-func newcorrMap(cfg *config.Config) *corrMap {
+func newGrid(cfg *config.Config) *grid {
 	fb := cfg.FreqBins()
 	n := cfg.Acq.FFTSize
-	m := &corrMap{
-		max:        cfg.Acq.FdMax,
-		step:       cfg.Acq.FdStep,
-		freqBins:   fb,
-		codePhases: n,
-		vals:       make([][]float64, fb),
+	m := &grid{
+		max:    cfg.Acq.FdMax,
+		step:   cfg.Acq.FdStep,
+		bins:   fb,
+		phases: n,
+		vals:   make([][]float64, fb),
 
 		need: int(cfg.Acq.CohMs),
 	}
@@ -39,15 +34,15 @@ func newcorrMap(cfg *config.Config) *corrMap {
 
 }
 
-func (crm *corrMap) reset() {
-	crm.collected = 0
+func (g *grid) reset() {
+	g.ctr = 0
 }
 
-func (crm *corrMap) doppler(n int) float64 {
-	return -crm.max + crm.step*float64(n)
+func (g *grid) doppler(n int) float64 {
+	return -g.max + g.step*float64(n)
 }
 
-func (cM *corrMap) findPeak() (float64, float64, bool) {
+func (g *grid) findPeak() (float64, float64, bool) {
 
 	fdIdx, cdIdx := 0, 0
 	peak := 0.0
@@ -56,10 +51,10 @@ func (cM *corrMap) findPeak() (float64, float64, bool) {
 	// first peak search
 	// =========================
 
-	for i := 0; i < cM.freqBins; i++ {
-		for j := 0; j < cM.codePhases; j++ {
+	for i := 0; i < g.bins; i++ {
+		for j := 0; j < g.phases; j++ {
 
-			v := cM.vals[i][j]
+			v := g.vals[i][j]
 
 			if v > peak {
 				peak = v
@@ -73,14 +68,14 @@ func (cM *corrMap) findPeak() (float64, float64, bool) {
 	// doppler parabola interpolation
 	// =========================
 
-	peakFd := cM.doppler(fdIdx)
+	peakFd := g.doppler(fdIdx)
 	interpPeak := peak
 
-	if fdIdx > 0 && fdIdx < cM.freqBins-1 {
+	if fdIdx > 0 && fdIdx < g.bins-1 {
 
-		e := cM.vals[fdIdx-1][cdIdx]
-		p := cM.vals[fdIdx][cdIdx]
-		l := cM.vals[fdIdx+1][cdIdx]
+		e := g.vals[fdIdx-1][cdIdx]
+		p := g.vals[fdIdx][cdIdx]
+		l := g.vals[fdIdx+1][cdIdx]
 
 		den := e - 2*p + l
 
@@ -90,7 +85,7 @@ func (cM *corrMap) findPeak() (float64, float64, bool) {
 			// sub-bin doppler offset
 			sigma := 0.5 * (e - l) / den
 
-			peakFd += cM.step * sigma
+			peakFd += g.step * sigma
 
 			// interpolated peak value
 			interpPeak = p - ((e-l)*(e-l))/(8*den)
@@ -107,15 +102,15 @@ func (cM *corrMap) findPeak() (float64, float64, bool) {
 	// 例: ドップラー方向の除外幅を ±500 Hz に固定設定する場合
 	const excludeDopplerHz = 500.0
 	// cM.step (Hz/bin) に基づいて除外する Bin 数を計算（切り上げ）
-	excludeFdBins := int(math.Ceil(excludeDopplerHz / cM.step))
+	excludeFdBins := int(math.Ceil(excludeDopplerHz / g.step))
 
 	// コードフェーズの除外サンプル数（固定値またはチップ幅から計算）
 	const excludeCodeSamples = 2
 
 	second := 0.0
 
-	for i := 0; i < cM.freqBins; i++ {
-		for j := 0; j < cM.codePhases; j++ {
+	for i := 0; i < g.bins; i++ {
+		for j := 0; j < g.phases; j++ {
 
 			fdDiff := i - fdIdx
 			if fdDiff < 0 {
@@ -128,8 +123,8 @@ func (cM *corrMap) findPeak() (float64, float64, bool) {
 			}
 
 			// コードフェーズの周回処理（Circular）
-			if cpDiff > cM.codePhases/2 {
-				cpDiff = cM.codePhases - cpDiff
+			if cpDiff > g.phases/2 {
+				cpDiff = g.phases - cpDiff
 			}
 
 			// 【修正ポイント】
@@ -138,7 +133,7 @@ func (cM *corrMap) findPeak() (float64, float64, bool) {
 				continue
 			}
 
-			v := cM.vals[i][j]
+			v := g.vals[i][j]
 			if v > second {
 				second = v
 			}

@@ -37,16 +37,16 @@ func newLUT(cfg *config.Config) *LUT {
 	return &LUT{data: data}
 }
 
-func (j *LUT) row(i int) []complex128 {
-	return j.data[i]
+func (l *LUT) row(i int) []complex128 {
+	return l.data[i]
 }
-func (j *LUT) freqBins() int {
-	return len(j.data)
+func (l *LUT) freqBins() int {
+	return len(l.data)
 }
 
-func (j *LUT) codePhases() int {
-	if len(j.data) == 0 {
+func (l *LUT) codePhases() int {
+	if len(l.data) == 0 {
 		return 0
 	}
-	return len(j.data[0])
+	return len(l.data[0])
 }

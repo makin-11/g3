@@ -9,41 +9,32 @@ import (
 //=========== L1CAAcquirer aquisition instance ===================
 
 type L1CAAcquirer struct {
-	key   gnss.SigKey
-	rpl   *replica
-	lut   *LUT
-	corr  *correlator // do FFT once
-	corrM *corrMap
+	key  gnss.SigKey
+	lut  *LUT        // doppler table with complex format.
+	corr *correlator // FFT once
+	grid *grid
 }
 
 // Result represents the result of satellite acquisition
 type AcqResult struct {
-	Key     gnss.SigKey
-	Fd      float64 // +/-Doppler frequency [Hz] from center freq.
-	CodePha float64 // Code phase
-	Cn0     float64 // AcqCn0 based on Peakpwr/NoisePwr.
-	Ok      bool    // Acquisition success flag
+	Key          gnss.SigKey
+	Fd, Pha, Cn0 float64
+	Ok           bool
 }
 
 func (a *AcqResult) init(fd float64, pha float64, cn0 float64) {
-	a.Fd = fd
-	a.CodePha = pha
-	a.Cn0 = cn0
-	// a.ok = a.check()  return judgment.
+	a.Fd, a.Pha, a.Cn0 = fd, pha, cn0
 
 }
 
 func NewL1CA(key gnss.SigKey, cfg *config.Config, code *code.Code) *L1CAAcquirer {
-
 	return &L1CAAcquirer{
-		key:   key,
-		lut:   newLUT(cfg),
-		corr:  newcorrelator(key, cfg, newreplica(cfg.Acq.FFTSize, cfg.Fs, code)),
-		corrM: newcorrMap(cfg),
+		key:  key,
+		lut:  newLUT(cfg),
+		corr: newCorrelator(key, cfg, newreplica(cfg.Acq.FFTSize, cfg.Fs, code)),
+		grid: newGrid(cfg),
 	}
 }
-
-//=========== L1CAAcquirer pushes result===================
 
 func (ca *L1CAAcquirer) step(iq []complex128) bool {
 	bins := ca.lut.freqBins()
@@ -53,11 +44,11 @@ func (ca *L1CAAcquirer) step(iq []complex128) bool {
 		pwr := ca.corr.fftCorr(iq, dopp) // []float64
 
 		for j := 0; j < len(pwr); j++ {
-			ca.corrM.vals[i][j] += pwr[j]
+			ca.grid.vals[i][j] += pwr[j]
 		}
 	}
-	ca.corrM.collected++
-	if ca.corrM.collected >= ca.corrM.need {
+	ca.grid.ctr++
+	if ca.grid.ctr >= ca.grid.need {
 		return true
 
 	}
@@ -72,9 +63,9 @@ func (ca *L1CAAcquirer) Acquire(iq []complex128) AcqResult {
 		return res
 	}
 
-	res.Fd, res.CodePha, res.Ok = ca.corrM.findPeak()
+	res.Fd, res.Pha, res.Ok = ca.grid.findPeak()
 
-	ca.corrM.reset()
+	ca.grid.reset()
 
 	return res
 }

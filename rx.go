@@ -20,7 +20,7 @@ func NewReceiver(cfg *config.Config) *Receiver {
 
 	r := &Receiver{}
 
-	allkey := gnss.GenerateSignalKeys()
+	allkey := gnss.GenerateSigKeys()
 	codes := code.NewCodeCache()
 
 	for _, key := range allkey {

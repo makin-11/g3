@@ -14,8 +14,8 @@ type SigKey struct {
 	//   and ionospheric delay corrections.
 }
 
-// GenerateSignalKeys sets all SignalKey.
-func GenerateSignalKeys() []SigKey {
+// GenerateSigKeys sets all SignalKey.
+func GenerateSigKeys() []SigKey {
 	var out []SigKey
 
 	for _, id := range AllIDs {
