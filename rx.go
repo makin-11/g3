@@ -22,10 +22,11 @@ func NewReceiver(cfg *config.Cfg) *Receiver {
 
 	allkey := gnss.GenerateSigKeys()
 	codes := code.NewCodeCache()
+	lut := acq.NewLut(cfg)
 
 	for _, key := range allkey {
 
-		ch := newChannel(key, cfg, codes)
+		ch := newChannel(key, codes, lut, cfg)
 
 		r.Channels = append(r.Channels, ch)
 	}
@@ -73,7 +74,7 @@ const (
 	Track
 )
 
-func newChannel(key gnss.SigKey, cfg *config.Cfg, codes *code.Code) *channel {
+func newChannel(key gnss.SigKey, codes *code.Code, lut *acq.Lut, cfg *config.Cfg) *channel {
 
 	// Todo: change factory pattern to avoid switch.
 	switch key.Id {
@@ -82,7 +83,7 @@ func newChannel(key gnss.SigKey, cfg *config.Cfg, codes *code.Code) *channel {
 		return &channel{
 			signalkey: key,
 			stage:     Acq,
-			acq:       acq.NewL1CA(key, cfg, codes),
+			acq:       acq.NewL1CA(key, lut, codes, cfg),
 			trk:       trk.NewL1CA(key, codes, cfg),
 		}
 	default:

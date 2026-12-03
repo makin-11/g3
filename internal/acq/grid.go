@@ -9,13 +9,12 @@ import (
 // grid represents FFT correlated power for each freqbins.bins:freqbins,phases:code phases.
 type grid struct {
 	max, step float64
-	vals      [][]float64
+	vals      [][]float64 // [frequency bin][correlation value]
 	need, cnt int
 }
 
 func newGrid(cfg *config.Cfg) *grid {
-	l := cfg.FreqBins()
-	n := cfg.Acq.FFTSize
+	l, n := cfg.FreqBins(), cfg.Acq.FFTSize
 	m := &grid{
 		max:  cfg.Acq.FdMax,
 		step: cfg.Acq.FdStep,
