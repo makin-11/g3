@@ -22,7 +22,7 @@ type FLL struct {
 	stats         *movingStats
 }
 
-func newFLL(cfg config.FLLCfg) *FLL {
+func newFLL(cfg config.FLL) *FLL {
 	return &FLL{
 		kp:     calcCoef(cfg.Bn, cfg.Ti),
 		need:   cfg.SumCnt,

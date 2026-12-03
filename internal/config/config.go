@@ -14,7 +14,7 @@ type AcqCfg struct {
 	CohMs   float64 `yaml:"cohMs"`
 }
 
-type FLLCfg struct {
+type FLL struct {
 	Bn     float64 `yaml:"bn"`
 	Ti     float64 `yaml:"ti"`
 	SumCnt int     `yaml:"sumCnt"`
@@ -23,14 +23,14 @@ type FLLCfg struct {
 	VarHz  float64 `yaml:"varHz"`
 }
 
-type PLLCfg struct {
+type PLL struct {
 	Bn     float64 `yaml:"bn"`
 	Ti     float64 `yaml:"ti"`
 	SumCnt int     `yaml:"sumCnt"`
 	PullIn int     `yaml:"pullIn"`
 }
 
-type DLLCfg struct {
+type DLL struct {
 	Bn       float64 `yaml:"bn"`
 	Ti       float64 `yaml:"ti"`
 	Distance float64 `yaml:"distance"`
@@ -39,9 +39,9 @@ type DLLCfg struct {
 type Cfg struct {
 	Fs  float64 `yaml:"fs"`
 	Acq AcqCfg  `yaml:"acq"`
-	FLL FLLCfg  `yaml:"fll"`
-	PLL PLLCfg  `yaml:"pll"`
-	DLL DLLCfg  `yaml:"dll"`
+	FLL FLL     `yaml:"fll"`
+	PLL PLL     `yaml:"pll"`
+	DLL DLL     `yaml:"dll"`
 }
 
 func (c *Cfg) Ts() float64 {

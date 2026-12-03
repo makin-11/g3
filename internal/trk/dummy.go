@@ -6,6 +6,6 @@ type DummyTracking struct{}
 
 func NewDummy() *DummyTracking { return &DummyTracking{} }
 
-func (d *DummyTracking) Run(input []complex128, acq acq.AcqResult) (*Result, error) {
+func (d *DummyTracking) Run(input []complex128, acq acq.Result) (*Result, error) {
 	return nil, nil
 }

@@ -12,7 +12,7 @@ type carr struct {
 	pll   *PLL
 }
 
-func newCarr(fllCfg config.FLLCfg, pllCfg config.PLLCfg) *carr {
+func newCarr(fllCfg config.FLL, pllCfg config.PLL) *carr {
 	return &carr{
 		state: fll,
 		fll:   newFLL(fllCfg),

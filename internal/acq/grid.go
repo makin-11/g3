@@ -8,22 +8,18 @@ import (
 
 // grid represents FFT correlated power for each freqbins.bins:freqbins,phases:code phases.
 type grid struct {
-	max, step    float64
-	bins, phases int
-	vals         [][]float64
-	need, cnt    int
+	max, step float64
+	vals      [][]float64
+	need, cnt int
 }
 
 func newGrid(cfg *config.Cfg) *grid {
-	fb := cfg.FreqBins()
+	l := cfg.FreqBins()
 	n := cfg.Acq.FFTSize
 	m := &grid{
-		max:    cfg.Acq.FdMax,
-		step:   cfg.Acq.FdStep,
-		bins:   fb,
-		phases: n,
-		vals:   make([][]float64, fb),
-
+		max:  cfg.Acq.FdMax,
+		step: cfg.Acq.FdStep,
+		vals: make([][]float64, l),
 		need: int(cfg.Acq.CohMs),
 	}
 
@@ -34,32 +30,29 @@ func newGrid(cfg *config.Cfg) *grid {
 
 }
 
-func (g *grid) reset() {
-	g.cnt = 0
-}
+func (g *grid) binLen() int { return len(g.vals) }
 
-func (g *grid) doppler(n int) float64 {
-	return -g.max + g.step*float64(n)
-}
+func (g *grid) corrLen() int { return len(g.vals[0]) }
+
+func (g *grid) reset() { g.cnt = 0 }
+
+func (g *grid) doppler(n int) float64 { return -g.max + g.step*float64(n) }
 
 func (g *grid) findPeak() (float64, float64, bool) {
 
-	fdIdx, cdIdx := 0, 0
-	peak := 0.0
+	fdIdx, cdIdx, peak := 0, 0, 0.0
 
 	// =========================
 	// first peak search
 	// =========================
 
-	for i := 0; i < g.bins; i++ {
-		for j := 0; j < g.phases; j++ {
+	for i := 0; i < g.binLen(); i++ {
+		for j := 0; j < g.corrLen(); j++ {
 
 			v := g.vals[i][j]
 
 			if v > peak {
-				peak = v
-				fdIdx = i
-				cdIdx = j
+				peak, fdIdx, cdIdx = v, i, j
 			}
 		}
 	}
@@ -71,7 +64,7 @@ func (g *grid) findPeak() (float64, float64, bool) {
 	peakFd := g.doppler(fdIdx)
 	interpPeak := peak
 
-	if fdIdx > 0 && fdIdx < g.bins-1 {
+	if fdIdx > 0 && fdIdx < g.binLen()-1 {
 
 		e := g.vals[fdIdx-1][cdIdx]
 		p := g.vals[fdIdx][cdIdx]
@@ -109,8 +102,8 @@ func (g *grid) findPeak() (float64, float64, bool) {
 
 	second := 0.0
 
-	for i := 0; i < g.bins; i++ {
-		for j := 0; j < g.phases; j++ {
+	for i := 0; i < g.binLen(); i++ {
+		for j := 0; j < g.corrLen(); j++ {
 
 			fdDiff := i - fdIdx
 			if fdDiff < 0 {
@@ -123,8 +116,8 @@ func (g *grid) findPeak() (float64, float64, bool) {
 			}
 
 			// コードフェーズの周回処理（Circular）
-			if cpDiff > g.phases/2 {
-				cpDiff = g.phases - cpDiff
+			if cpDiff > g.corrLen()/2 {
+				cpDiff = g.corrLen() - cpDiff
 			}
 
 			// 【修正ポイント】

@@ -6,11 +6,11 @@ import (
 	"g3/internal/config"
 )
 
-type LUT struct {
-	data [][]complex128 // [freqBin][codephase]
+type lut struct {
+	data [][]complex128 // [freqBin][lo]
 }
 
-func newLUT(cfg *config.Cfg) *LUT {
+func newLut(cfg *config.Cfg) *lut {
 	freqBins := cfg.FreqBins()
 	n := cfg.Acq.FFTSize
 	ts := cfg.Ts()
@@ -34,19 +34,11 @@ func newLUT(cfg *config.Cfg) *LUT {
 		data[i] = row
 	}
 
-	return &LUT{data: data}
+	return &lut{data: data}
 }
 
-func (l *LUT) row(i int) []complex128 {
-	return l.data[i]
-}
-func (l *LUT) freqBins() int {
-	return len(l.data)
-}
+func (l *lut) getlo(i int) []complex128 { return l.data[i] }
 
-func (l *LUT) codePhases() int {
-	if len(l.data) == 0 {
-		return 0
-	}
-	return len(l.data[0])
-}
+func (l *lut) bins() int { return len(l.data) }
+
+func (l *lut) loLen() int { return len(l.data[0]) }

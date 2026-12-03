@@ -10,32 +10,32 @@ import (
 //=========== L1CA correlator logic===================
 
 type correlator struct {
-	signalkey gnss.SigKey
-	rpl       *replica
-	fft       *fourier.CmplxFFT
-	shifted   []complex128 // buffer for doppler shifted IQ
-	mixed     []complex128 // buffer for mixed IQ
+	sigkey  gnss.SigKey
+	rpl     *replica
+	fft     *fourier.CmplxFFT
+	shifted []complex128 // buffer for doppler shifted IQ
+	mixed   []complex128 // buffer for mixed IQ
 }
 
 func newCorrelator(key gnss.SigKey, cfg *config.Cfg, rpl *replica) *correlator {
 	return &correlator{
-		signalkey: key,
-		rpl:       rpl,
-		fft:       fourier.NewCmplxFFT(cfg.FFTSize()),
-		shifted:   make([]complex128, cfg.FFTSize()),
-		mixed:     make([]complex128, cfg.FFTSize()),
+		sigkey:  key,
+		rpl:     rpl,
+		fft:     fourier.NewCmplxFFT(cfg.FFTSize()),
+		shifted: make([]complex128, cfg.FFTSize()),
+		mixed:   make([]complex128, cfg.FFTSize()),
 	}
 }
 
-func (c *correlator) fftCorr(iq []complex128, localLUT []complex128) []float64 {
+func (c *correlator) fftCorr(iq []complex128, fds []complex128) []float64 {
 	// doppler wipeoff and FFT.
-	for i := range localLUT {
-		c.shifted[i] = iq[i] * (localLUT)[i]
+	for i := range fds {
+		c.shifted[i] = iq[i] * (fds)[i]
 	}
 	ffted := c.fft.Coefficients(nil, c.shifted)
 
 	// multiply with replica(code freq-domain conj.)
-	rpl := c.rpl.Get(c.signalkey)
+	rpl := c.rpl.Get(c.sigkey)
 	for i := range ffted {
 		c.mixed[i] = ffted[i] * rpl[i]
 	}

@@ -11,7 +11,7 @@ type replica struct {
 	m map[gnss.SigKey][]complex128 // prn -> conj(code FFT)
 }
 
-func newreplica(n int, fs float64, codes *code.Code) *replica {
+func newReplica(n int, fs float64, codes *code.Code) *replica {
 	fft := fourier.NewCmplxFFT(n)
 
 	m := make(map[gnss.SigKey][]complex128, codes.Lengh())

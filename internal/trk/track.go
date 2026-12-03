@@ -62,7 +62,7 @@ func (l *L1CA) codeLen() int {
 	return l.key.Id.CodeLen()
 }
 
-func (l *L1CA) Init(acq acq.AcqResult) {
+func (l *L1CA) Init(acq acq.Result) {
 	// code nco :0.0 ~1023.0
 	l.codeNCO.phase = float64(acq.Pha) * (l.codeRate() / l.fs)
 	codeDoppler := (acq.Fd) * (l.codeRate() / l.freqHz())

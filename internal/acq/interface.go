@@ -2,5 +2,5 @@ package acq
 
 // Acquisition インターフェース
 type Acquirer interface {
-	Acquire(iq []complex128) AcqResult
+	Acquire(iq []complex128) Result
 }
