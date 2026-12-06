@@ -52,7 +52,7 @@ func (r *Receiver) ProcessPrn2(iq []complex128) {
 	//fmt.Printf("before:%v,after:%f\n ", iq[0], r.agc.iqFiltered[0])
 
 	for _, ch := range r.Channels {
-		if ch.signalkey.Id == 0 && ch.signalkey.Prn == 17 { // output_45s.bin= prn6, 9, 17 or 19
+		if ch.key.Id == 0 && ch.key.Prn == 17 { // output_45s.bin= prn6, 9, 17 or 19
 			ch.update(r.agc.iqFiltered)
 			r.agc.reset()
 		}
@@ -61,10 +61,10 @@ func (r *Receiver) ProcessPrn2(iq []complex128) {
 }
 
 type channel struct {
-	signalkey gnss.SigKey
-	stage     Stage
-	acq       acq.Acquirer
-	trk       *trk.L1CA
+	key   gnss.SigKey
+	stage Stage
+	acq   acq.Acquirer
+	trk   *trk.L1CA
 }
 
 type Stage int
@@ -74,17 +74,17 @@ const (
 	Track
 )
 
-func newChannel(key gnss.SigKey, codes *code.Code, lut *acq.Lut, cfg *config.Cfg) *channel {
+func newChannel(key gnss.SigKey, codes *code.Codes, lut *acq.Lut, cfg *config.Cfg) *channel {
 
 	// Todo: change factory pattern to avoid switch.
 	switch key.Id {
 	case gnss.GPSL1CA:
 
 		return &channel{
-			signalkey: key,
-			stage:     Acq,
-			acq:       acq.NewL1CA(key, lut, codes, cfg),
-			trk:       trk.NewL1CA(key, codes, cfg),
+			key:   key,
+			stage: Acq,
+			acq:   acq.NewL1CA(key, lut, codes, cfg),
+			trk:   trk.NewL1CA(key, codes, cfg),
 		}
 	default:
 		panic(fmt.Sprintf("unsupported signal id: %v", key.Id))

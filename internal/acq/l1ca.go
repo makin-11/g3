@@ -27,7 +27,7 @@ func (a *Result) init(fd float64, pha float64, cn0 float64) {
 
 }
 
-func NewL1CA(key gnss.SigKey, lut *Lut, code *code.Code, cfg *config.Cfg) *L1CA {
+func NewL1CA(key gnss.SigKey, lut *Lut, code *code.Codes, cfg *config.Cfg) *L1CA {
 	return &L1CA{
 		key:  key,
 		lut:  lut,

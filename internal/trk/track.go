@@ -25,7 +25,7 @@ type Result struct {
 type L1CA struct {
 	key gnss.SigKey
 	fs  float64
-	ctx *code.Code
+	ctx *code.Codes
 
 	carr    *carr
 	kode    *kode
@@ -36,7 +36,7 @@ type L1CA struct {
 	cn0 *CN0
 }
 
-func NewL1CA(key gnss.SigKey, rpl *code.Code, cfg *config.Cfg) *L1CA {
+func NewL1CA(key gnss.SigKey, rpl *code.Codes, cfg *config.Cfg) *L1CA {
 
 	l := &L1CA{
 		key:     key,

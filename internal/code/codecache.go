@@ -4,11 +4,11 @@ import (
 	"g3/internal/gnss"
 )
 
-type Code struct {
+type Codes struct {
 	m map[gnss.SigKey][]int8
 }
 
-func NewCodeCache() *Code {
+func NewCodeCache() *Codes {
 	m := make(map[gnss.SigKey][]int8)
 
 	for _, id := range gnss.AllIDs {
@@ -27,17 +27,17 @@ func NewCodeCache() *Code {
 		}
 	}
 
-	return &Code{m: m}
+	return &Codes{m: m}
 }
-func (c *Code) Get(key gnss.SigKey) []int8 {
+func (c *Codes) Get(key gnss.SigKey) []int8 {
 	return c.m[key]
 }
 
-func (c *Code) Lengh() int {
+func (c *Codes) Lengh() int {
 	return len(c.m)
 }
 
-func (c *Code) Resample(key gnss.SigKey, fs float64) []complex128 {
+func (c *Codes) Resample(key gnss.SigKey, fs float64) []complex128 {
 	cach := c.m[key]
 
 	spec := key.Id.Spec()
