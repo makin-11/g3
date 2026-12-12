@@ -37,13 +37,11 @@ type Tracker struct {
 
 	BnFLL, BnPLL, BnDLL float64
 	PullIn              int
-
-	p []complex128
 }
 
 type Result struct {
 	Key gnss.SigKey
-	P   []complex128
+	P   complex128
 	Ok  bool
 }
 
@@ -52,7 +50,6 @@ func NewTracker(key gnss.SigKey, codes *code.Codes, cfg *config.Cfg) *Tracker {
 		sigkey: key, fs: cfg.Fs, code: codes.Get(key),
 		lo:    1,
 		BnFLL: 10, BnPLL: 15, BnDLL: 1, PullIn: 500,
-		p: make([]complex128, 0),
 	}
 	return t
 }
@@ -71,34 +68,7 @@ func (t *Tracker) retune() {
 	t.lo /= complex(cmplx.Abs(t.lo), 0)
 }
 
-func (t *Tracker) step(x []complex128) bool {
-	const d = 0.5 // Early/Late のずらし量 [chip]
-	for _, s := range x {
-		v := (s) * t.lo
-		t.lo *= t.rot
-		p := t.codePhase
-		t.acc.E += v * complex(float64(t.chip(p+d)), 0)
-		t.acc.P += v * complex(float64(t.chip(p)), 0)
-		t.acc.L += v * complex(float64(t.chip(p-d)), 0)
-		t.ns++
-
-		t.codePhase += t.cs
-		if t.codePhase >= 1023 { // エポック：1周期分そろった
-			t.codePhase -= 1023
-			t.update(t.acc, float64(t.ns)/t.fs)
-			t.p = append(t.p, t.acc.P)
-			t.acc, t.ns = Corr{}, 0
-			t.retune()
-
-		}
-	}
-
-	return false
-}
-
-func (t *Tracker) chip(c float64) int8 {
-	return t.code[int(c+1023)%1023] // t >= -1 なので +1023 で正にしてから切り捨て
-}
+func (t *Tracker) chip(c float64) int8 { return t.code[int(c+1023)%1023] }
 
 func (t *Tracker) update(r Corr, T float64) {
 	t.n++
@@ -133,12 +103,26 @@ func (t *Tracker) update(r Corr, T float64) {
 
 func (t *Tracker) Track(iq []complex128) Result {
 	r := Result{Key: t.sigkey}
+	const d = 0.5 // Early/Late のずらし量 [chip]a
+	for _, s := range iq {
+		v := (s) * t.lo
+		t.lo *= t.rot
+		p := t.codePhase
+		t.acc.E += v * complex(float64(t.chip(p+d)), 0)
+		t.acc.P += v * complex(float64(t.chip(p)), 0)
+		t.acc.L += v * complex(float64(t.chip(p-d)), 0)
+		t.ns++
 
-	if !t.step(iq) {
-		return r
+		t.codePhase += t.cs
+		if t.codePhase >= 1023 { // エポック：1周期分そろった
+			t.codePhase -= 1023
+			t.update(t.acc, float64(t.ns)/t.fs)
+			r.Ok, r.P = true, t.acc.P
+			t.acc, t.ns = Corr{}, 0
+			t.retune()
+			return r
+		}
+
 	}
-	r.Ok = true
-	r.P = t.p
-
 	return r
 }

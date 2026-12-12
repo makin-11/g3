@@ -110,23 +110,19 @@ func (c *channel) update(iq []complex128) {
 	case Track:
 
 		res := c.trk.Track(iq)
-		fmt.Printf("%v\n", res)
 
 		if res.Ok {
 			// c.Bitsync.init()
-			// c.stage = Bitsync
-			println("bitsync start")
+			c.stage = BitSync
 
+			print("BitSync start:")
 		}
+
 	case BitSync:
 
 		res := c.trk.Track(iq)
-		if !res.Ok {
-			// c.stage =
 
-		}
-		// bitsync := findbitstart(res)
-		// navsync := findpreamble(bissync)
+		ok, bits := bitbank(res.P)
 
 	}
 }
