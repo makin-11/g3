@@ -6,166 +6,139 @@ import (
 	"g3/internal/config"
 	"g3/internal/gnss"
 	"math"
+	"math/cmplx"
 )
-
-type State int
 
 const (
-	fll State = iota
-	fllpll
-	pll
-	bitsync
+	fL1      = 1575.42e6
+	chipRate = 1.023e6
 )
 
+type Corr struct{ E, P, L complex128 }
+
+type Tracker struct {
+	sigkey gnss.SigKey
+	fs     float64
+	code   []int8
+
+	codePhase float64
+	codeFreq  float64
+	carrFreq  float64
+
+	acc Corr
+	ns  int
+	cs  float64
+	lo  complex128
+	rot complex128
+
+	pllInt float64
+	prevP  complex128
+	n      int
+
+	BnFLL, BnPLL, BnDLL float64
+	PullIn              int
+
+	p []complex128
+}
+
 type Result struct {
-	Key  gnss.SigKey
-	Bits []int8
+	Key gnss.SigKey
+	P   []complex128
+	Ok  bool
 }
 
-type L1CA struct {
-	key gnss.SigKey
-	fs  float64
-	ctx *code.Codes
-
-	carr    *carr
-	kode    *kode
-	carrNCO *carrNCO
-	codeNCO *codeNCO
-
-	agc *agc
-	cn0 *CN0
+func NewTracker(key gnss.SigKey, codes *code.Codes, cfg *config.Cfg) *Tracker {
+	t := &Tracker{
+		sigkey: key, fs: cfg.Fs, code: codes.Get(key),
+		lo:    1,
+		BnFLL: 10, BnPLL: 15, BnDLL: 1, PullIn: 500,
+		p: make([]complex128, 0),
+	}
+	return t
 }
 
-func NewL1CA(key gnss.SigKey, rpl *code.Codes, cfg *config.Cfg) *L1CA {
+func (t *Tracker) Init(a acq.Result) {
+	t.codeFreq = chipRate * (1 + a.Fd/fL1)
+	t.carrFreq = a.Fd
+	t.retune()
+	t.codePhase = math.Mod(1023-float64(a.Pha)*t.cs, 1023)
 
-	l := &L1CA{
-		key:     key,
-		fs:      cfg.Fs,
-		ctx:     rpl,
-		carr:    newCarr(cfg.FLL, cfg.PLL),
-		kode:    newCode(cfg.DLL, key.Id.CodeRate(), key.Id.FreqHz(), (key.Id.CodeLen())),
-		carrNCO: newCarrNCO(cfg.Fs),
-		codeNCO: newCodeNCO(cfg.Fs, float64(key.Id.CodeLen())),
-		agc:     newAgc(),
-		cn0:     newCN0(),
+}
+
+func (t *Tracker) retune() {
+	t.cs = t.codeFreq / t.fs
+	t.rot = cmplx.Rect(1, -2*math.Pi*t.carrFreq/t.fs)
+	t.lo /= complex(cmplx.Abs(t.lo), 0)
+}
+
+func (t *Tracker) step(x []complex128) bool {
+	const d = 0.5 // Early/Late のずらし量 [chip]
+	for _, s := range x {
+		v := (s) * t.lo
+		t.lo *= t.rot
+		p := t.codePhase
+		t.acc.E += v * complex(float64(t.chip(p+d)), 0)
+		t.acc.P += v * complex(float64(t.chip(p)), 0)
+		t.acc.L += v * complex(float64(t.chip(p-d)), 0)
+		t.ns++
+
+		t.codePhase += t.cs
+		if t.codePhase >= 1023 { // エポック：1周期分そろった
+			t.codePhase -= 1023
+			t.update(t.acc, float64(t.ns)/t.fs)
+			t.p = append(t.p, t.acc.P)
+			t.acc, t.ns = Corr{}, 0
+			t.retune()
+
+		}
 	}
 
-	return l
-}
-func (l *L1CA) codeRate() float64 {
-	return l.key.Id.CodeRate()
-}
-func (l *L1CA) freqHz() float64 {
-	return l.key.Id.FreqHz()
-}
-func (l *L1CA) codeLen() int {
-	return l.key.Id.CodeLen()
+	return false
 }
 
-func (l *L1CA) Init(acq acq.Result) {
-	// code nco :0.0 ~1023.0
-	l.codeNCO.phase = float64(acq.Pha) * (l.codeRate() / l.fs)
-	codeDoppler := (acq.Fd) * (l.codeRate() / l.freqHz())
-	l.codeNCO.setRate(l.codeRate() + codeDoppler)
-
-	// carr nco
-	l.carr.fll.freq = acq.Fd
-	l.carrNCO.setLO(acq.Fd)
+func (t *Tracker) chip(c float64) int8 {
+	return t.code[int(c+1023)%1023] // t >= -1 なので +1023 で正にしてから切り捨て
 }
 
-func (l *L1CA) correlate(iqs []complex128) (float64, float64, float64, float64, float64, float64) {
-	rep := l.ctx.Get(l.key)
-	d := l.kode.spacing() / 2.0
-	IE, QE, IP, QP, IL, QL := 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
+func (t *Tracker) update(r Corr, T float64) {
+	t.n++
 
-	for i := range iqs {
-		// --- キャリア除去 ---
-		lo := l.carrNCO.next()
-		baseband := iqs[i] * lo
-
-		// --- コード位相・インデックス計算 ---
-		pha := l.codeNCO.next()
-		early := l.kode.idx(pha + d)
-		prompt := l.kode.idx(pha)
-		late := l.kode.idx(pha - d)
-
-		// --- 相関積算 ---
-		eCorr := baseband * complex(float64(rep[early]), 0)
-		pCorr := baseband * complex(float64(rep[prompt]), 0)
-		lCorr := baseband * complex(float64(rep[late]), 0)
-
-		IE += real(eCorr)
-		QE += imag(eCorr)
-		IP += real(pCorr)
-		QP += imag(pCorr)
-		IL += real(lCorr)
-		QL += imag(lCorr)
+	// 搬送波：最初は FLL(1次) で周波数を寄せ、その後 PLL(2次) に切り替える
+	if t.n <= t.PullIn {
+		dot := real(t.prevP)*real(r.P) + imag(t.prevP)*imag(r.P)
+		cross := real(t.prevP)*imag(r.P) - imag(t.prevP)*real(r.P)
+		if t.n > 1 && dot != 0 {
+			errF := math.Atan(cross/dot) / (2 * math.Pi * T) // [Hz] ビット反転に強い atan
+			t.carrFreq += 4 * t.BnFLL * T * errF
+		}
+		t.pllInt = t.carrFreq
+	} else {
+		var errP float64 // Costas 弁別器 [cycle]
+		if real(r.P) != 0 {
+			errP = math.Atan(imag(r.P)/real(r.P)) / (2 * math.Pi)
+		}
+		wn := t.BnPLL / 0.53 // ζ=0.707
+		t.pllInt += wn * wn * T * errP
+		t.carrFreq = t.pllInt + 2*0.707*wn*errP
 	}
+	t.prevP = r.P
 
-	return IE, QE, IP, QP, IL, QL
-}
-
-func (l *L1CA) Track(iqs []complex128) (*Result, error) {
-	// 1)
-	ie, qe, ip, qp, il, ql := l.correlate(iqs)
-	l.agc.filter(ie, qe, ip, qp, il, ql)
-	l.cn0.update(ip, qp)
-
-	// 2) update each loop
-	ok, res := l.carr.update(l.agc.outIP, l.agc.outQP)
-	if ok {
-		l.carrNCO.setLO(res.freqHz)
+	// コード：搬送波ドップラーで補助した 1次 DLL
+	var errCode float64 // [chip]
+	if e, l := cmplx.Abs(r.E), cmplx.Abs(r.L); e+l > 0 {
+		errCode = (1 - 0.5) * (e - l) / (e + l)
 	}
-	if l.kode.update(l.agc.outIE, l.agc.outQE, l.agc.outIL, l.agc.outQL, res.freqHz) {
-		l.codeNCO.setRate(l.kode.codeRate)
+	t.codeFreq = chipRate*(1+(t.carrFreq)/fL1) + 4*t.BnDLL*errCode
+}
+
+func (t *Tracker) Track(iq []complex128) Result {
+	r := Result{Key: t.sigkey}
+
+	if !t.step(iq) {
+		return r
 	}
+	r.Ok = true
+	r.P = t.p
 
-	return &Result{}, nil
-}
-
-func (l *L1CA) codeIdx(phase float64) int {
-	idx := int(math.Floor(phase)) % l.codeLen()
-	if idx < 0 {
-		idx += l.codeLen()
-	}
-	return idx
-}
-
-type agc struct {
-	outIE, outQE float64
-	outIP, outQP float64
-	outIL, outQL float64
-
-	pfilteredPower float64
-	alpha          float64
-}
-
-func newAgc() *agc {
-	return &agc{
-		alpha:          0.01, // 平滑化を機能させるため小さい値（例: 0.01）に設定
-		pfilteredPower: 1.0,  // 0除算を防ぐための初期値
-	}
-}
-
-func power(i, q float64) float64 {
-	return i*i + q*q
-}
-
-func (a *agc) filter(ie, qe, ip, qp, il, ql float64) {
-	// 1) Prompt (IP, QP) のパワーを計測し、指数移動平均で平滑化
-	pPower := power(ip, qp)
-	a.pfilteredPower = (1-a.alpha)*a.pfilteredPower + a.alpha*pPower
-
-	// 0除算防止
-	if a.pfilteredPower < 1e-12 {
-		a.pfilteredPower = 1e-12
-	}
-
-	// 2) 共通のスケール係数（振幅の正規化倍率）を算出
-	scale := 1.0 / math.Sqrt(a.pfilteredPower)
-
-	// 3) E/P/L の振幅比率を維持したまま正規化してフィールドへ代入
-	a.outIE, a.outQE = ie*scale, qe*scale
-	a.outIP, a.outQP = ip*scale, qp*scale
-	a.outIL, a.outQL = il*scale, ql*scale
+	return r
 }

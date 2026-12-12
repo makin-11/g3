@@ -64,7 +64,7 @@ type channel struct {
 	key   gnss.SigKey
 	stage Stage
 	acq   acq.Acquirer
-	trk   *trk.L1CA
+	trk   *trk.Tracker
 }
 
 type Stage int
@@ -72,6 +72,7 @@ type Stage int
 const (
 	Acq Stage = iota
 	Track
+	BitSync
 )
 
 func newChannel(key gnss.SigKey, codes *code.Codes, lut *acq.Lut, cfg *config.Cfg) *channel {
@@ -84,7 +85,7 @@ func newChannel(key gnss.SigKey, codes *code.Codes, lut *acq.Lut, cfg *config.Cf
 			key:   key,
 			stage: Acq,
 			acq:   acq.NewL1CA(key, lut, codes, cfg),
-			trk:   trk.NewL1CA(key, codes, cfg),
+			trk:   trk.NewTracker(key, codes, cfg),
 		}
 	default:
 		panic(fmt.Sprintf("unsupported signal id: %v", key.Id))
@@ -108,8 +109,25 @@ func (c *channel) update(iq []complex128) {
 
 	case Track:
 
-		c.trk.Track(iq)
-		//fmt.Printf("%v\n", iq)
+		res := c.trk.Track(iq)
+		fmt.Printf("%v\n", res)
+
+		if res.Ok {
+			// c.Bitsync.init()
+			// c.stage = Bitsync
+			println("bitsync start")
+
+		}
+	case BitSync:
+
+		res := c.trk.Track(iq)
+		if !res.Ok {
+			// c.stage =
+
+		}
+		// bitsync := findbitstart(res)
+		// navsync := findpreamble(bissync)
+
 	}
 }
 
