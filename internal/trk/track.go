@@ -90,6 +90,9 @@ func (t *Tracker) update(r Corr, T float64) {
 		wn := t.BnPLL / 0.53 // ζ=0.707
 		t.pllInt += wn * wn * T * errP
 		t.fd = t.pllInt + 2*0.707*wn*errP
+
+		//cli := math.Sqrt((real(t.acc.P)*real(t.acc.P) - (imag(t.acc.P) * imag(t.acc.P))) / (real(t.acc.P)*real(t.acc.P) + (imag(t.acc.P) * imag(t.acc.P))))
+		//println(cli)
 	}
 	t.prevP = r.P
 
