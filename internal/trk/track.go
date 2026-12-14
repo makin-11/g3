@@ -22,8 +22,8 @@ type Tracker struct {
 	code   []int8
 
 	codePhase float64
-	codeFreq  float64
-	carrFreq  float64
+	fc        float64
+	fd        float64
 
 	acc Corr
 	ns  int
@@ -55,16 +55,16 @@ func NewTracker(key gnss.SigKey, codes *code.Codes, cfg *config.Cfg) *Tracker {
 }
 
 func (t *Tracker) Init(a acq.Result) {
-	t.codeFreq = chipRate * (1 + a.Fd/fL1)
-	t.carrFreq = a.Fd
+	t.fc = chipRate * (1 + a.Fd/fL1)
+	t.fd = a.Fd
 	t.retune()
 	t.codePhase = math.Mod(1023-float64(a.Pha)*t.cs, 1023)
 
 }
 
 func (t *Tracker) retune() {
-	t.cs = t.codeFreq / t.fs
-	t.rot = cmplx.Rect(1, -2*math.Pi*t.carrFreq/t.fs)
+	t.cs = t.fc / t.fs
+	t.rot = cmplx.Rect(1, -2*math.Pi*t.fd/t.fs)
 	t.lo /= complex(cmplx.Abs(t.lo), 0)
 }
 
@@ -79,9 +79,9 @@ func (t *Tracker) update(r Corr, T float64) {
 		cross := real(t.prevP)*imag(r.P) - imag(t.prevP)*real(r.P)
 		if t.n > 1 && dot != 0 {
 			errF := math.Atan(cross/dot) / (2 * math.Pi * T) // [Hz] ビット反転に強い atan
-			t.carrFreq += 4 * t.BnFLL * T * errF
+			t.fd += 4 * t.BnFLL * T * errF
 		}
-		t.pllInt = t.carrFreq
+		t.pllInt = t.fd
 	} else {
 		var errP float64 // Costas 弁別器 [cycle]
 		if real(r.P) != 0 {
@@ -89,7 +89,7 @@ func (t *Tracker) update(r Corr, T float64) {
 		}
 		wn := t.BnPLL / 0.53 // ζ=0.707
 		t.pllInt += wn * wn * T * errP
-		t.carrFreq = t.pllInt + 2*0.707*wn*errP
+		t.fd = t.pllInt + 2*0.707*wn*errP
 	}
 	t.prevP = r.P
 
@@ -98,7 +98,7 @@ func (t *Tracker) update(r Corr, T float64) {
 	if e, l := cmplx.Abs(r.E), cmplx.Abs(r.L); e+l > 0 {
 		errCode = (1 - 0.5) * (e - l) / (e + l)
 	}
-	t.codeFreq = chipRate*(1+(t.carrFreq)/fL1) + 4*t.BnDLL*errCode
+	t.fc = chipRate*(1+(t.fd)/fL1) + 4*t.BnDLL*errCode
 }
 
 func (t *Tracker) Track(iq []complex128) Result {

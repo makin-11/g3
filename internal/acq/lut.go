@@ -2,6 +2,7 @@ package acq
 
 import (
 	"math"
+	"math/cmplx"
 
 	"g3/internal/config"
 )
@@ -25,10 +26,8 @@ func NewLut(cfg *config.Cfg) *Lut {
 		for j := 0; j < n; j++ {
 			t := float64(j) * ts
 
-			row[j] = complex128(complex(
-				math.Cos(2*math.Pi*fd*t), //  反対回転させてる。！
-				math.Sin(2*math.Pi*fd*t),
-			))
+			row[j] = cmplx.Rect(1, -2*math.Pi*fd*t)
+
 		}
 
 		data[i] = row

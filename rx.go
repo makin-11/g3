@@ -52,7 +52,7 @@ func (r *Receiver) ProcessPrn2(iq []complex128) {
 	//fmt.Printf("before:%v,after:%f\n ", iq[0], r.agc.iqFiltered[0])
 
 	for _, ch := range r.Channels {
-		if ch.key.Id == 0 && ch.key.Prn == 17 { // output_45s.bin= prn6, 9, 17 or 19
+		if ch.key.Id == 0 && ch.key.Prn == 9 { // output_45s.bin= prn6, 9, 17 or 19
 			ch.update(r.agc.iqFiltered)
 			r.agc.reset()
 		}
@@ -65,6 +65,7 @@ type channel struct {
 	stage Stage
 	acq   acq.Acquirer
 	trk   *trk.Tracker
+	bsy   *trk.BitSync
 }
 
 type Stage int
@@ -86,6 +87,7 @@ func newChannel(key gnss.SigKey, codes *code.Codes, lut *acq.Lut, cfg *config.Cf
 			stage: Acq,
 			acq:   acq.NewL1CA(key, lut, codes, cfg),
 			trk:   trk.NewTracker(key, codes, cfg),
+			bsy:   trk.NewBitSync(key),
 		}
 	default:
 		panic(fmt.Sprintf("unsupported signal id: %v", key.Id))
@@ -114,6 +116,7 @@ func (c *channel) update(iq []complex128) {
 		if res.Ok {
 			// c.Bitsync.init()
 			c.stage = BitSync
+			c.bsy.Init(res.P)
 
 			print("BitSync start:")
 		}
@@ -121,8 +124,7 @@ func (c *channel) update(iq []complex128) {
 	case BitSync:
 
 		res := c.trk.Track(iq)
-
-		ok, bits := bitbank(res.P)
+		c.bsy.Push(res.P)
 
 	}
 }
