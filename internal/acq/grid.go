@@ -138,7 +138,7 @@ func (g *grid) findPeak() (float64, float64, bool) {
 
 	ok := second > 0 && interpPeak/second > 1.6
 
-	fmt.Printf("%.3f\n", peakFd)
+	fmt.Printf("AcqFd:%.3f AcqRatio:%.3f \n", peakFd, interpPeak/second)
 
 	return peakFd, float64(cdIdx), ok
 }

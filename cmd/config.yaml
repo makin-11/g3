@@ -1,7 +1,7 @@
-fs: 4.092e6
+fs: 8.184e6
 
 acq:
-  fftSize: 4092
+  fftSize: 8184
   fdMax: 5000
   fdStep: 250
   cohMs: 10

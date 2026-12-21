@@ -30,7 +30,7 @@ func NewReceiver(cfg *config.Cfg) *Receiver {
 
 		r.Channels = append(r.Channels, ch)
 	}
-	r.agc = newAgc(4092)
+	r.agc = newAgc(8184)
 
 	return r
 }
@@ -52,7 +52,7 @@ func (r *Receiver) ProcessPrn2(iq []complex128) {
 	//fmt.Printf("before:%v,after:%f\n ", iq[0], r.agc.iqFiltered[0])
 
 	for _, ch := range r.Channels {
-		if ch.key.Id == 0 && ch.key.Prn == 9 { // output_45s.bin= prn6, 9, 17 or 19
+		if ch.key.Id == 0 && ch.key.Prn == 19 { // output_45s.bin= prn6, 9, 17 or 19
 			ch.update(r.agc.iqFiltered)
 			r.agc.reset()
 		}

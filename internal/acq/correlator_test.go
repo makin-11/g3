@@ -6,8 +6,8 @@ import (
 	"math/rand"
 )
 
-// mix doppler carrier
-func mixed(n int, fd, fs float64) []complex128 {
+// carrier for doppler shift
+func carrier(n int, fd, fs float64) []complex128 {
 	x := make([]complex128, n)
 	for i := range x {
 		x[i] = cmplx.Exp(complex(0, 2*math.Pi*fd*(float64(i)/fs)))
@@ -16,9 +16,8 @@ func mixed(n int, fd, fs float64) []complex128 {
 
 }
 
-// make fake psuedo-random code
-
 // shifted delays  "code []complex128"  k size.
+// be carefull to move idx +/- . shoule be in range slice size.
 func shifted(code []complex128, k int) []complex128 {
 	n := len(code)
 	k = ((k % n) + n) % n // どんな k でも 0〜n-1 に収める
@@ -28,6 +27,7 @@ func shifted(code []complex128, k int) []complex128 {
 	return s
 }
 
+// compare best varue.
 func argmax(x []float64) int {
 	best := 0
 	for i, v := range x {

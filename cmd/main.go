@@ -8,7 +8,7 @@ import (
 	"log"
 )
 
-const fn = "cmd/output_45s.bin"
+const fn = "cmd/live_8msps_2026-07-24.bin"
 
 func main() {
 
