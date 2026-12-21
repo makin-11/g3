@@ -1,4 +1,4 @@
-package acq_test
+package acq
 
 import (
 	"math"
