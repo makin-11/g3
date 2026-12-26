@@ -14,7 +14,7 @@ const fn = "cmd/live_8msps_2026-07-24.bin"
 func main() {
 
 	prn := flag.Int("prn", 0, "PRN（0 なら 1〜32 を全部探す）")
-	sec := flag.Int("t", 40, "トラッキング秒数")
+	sec := flag.Int("t", 10, "トラッキング秒数")
 	flag.Parse()
 	debugprn := uint8(*prn)
 

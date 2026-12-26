@@ -32,7 +32,7 @@ func NewL1CA(key gnss.SigKey, lut *Lut, code *code.Codes, cfg *config.Cfg) *L1CA
 		key:  key,
 		lut:  lut,
 		corr: newCorrelator(key, cfg, newReplica(cfg.Acq.FFTSize, cfg.Fs, code)),
-		grid: newGrid(cfg),
+		grid: newGrid(cfg, key),
 	}
 }
 
