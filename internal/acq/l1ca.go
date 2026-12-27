@@ -17,14 +17,10 @@ type L1CA struct {
 
 // Result represents the result of satellite acquisition
 type Result struct {
-	Key          gnss.SigKey
-	Fd, Pha, Cn0 float64 // freq, codephase, Cn0
-	Ok           bool
-}
-
-func (a *Result) init(fd float64, pha float64, cn0 float64) {
-	a.Fd, a.Pha, a.Cn0 = fd, pha, cn0
-
+	Key       gnss.SigKey
+	Fd        float64 // freq
+	CodeStart int
+	Ok        bool
 }
 
 func NewL1CA(key gnss.SigKey, lut *Lut, code *code.Codes, cfg *config.Cfg) *L1CA {
@@ -61,7 +57,7 @@ func (ca *L1CA) Acquire(iq []complex128) Result {
 		return r
 	}
 
-	r.Fd, r.Pha, r.Ok = ca.grid.findPeak()
+	r.Fd, r.CodeStart, r.Ok = ca.grid.findPeak()
 
 	ca.grid.reset()
 

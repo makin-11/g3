@@ -1,7 +1,6 @@
 package trk
 
 import (
-	"fmt"
 	"g3/internal/gnss"
 )
 
@@ -43,9 +42,10 @@ func (b *BitSync) check() {
 
 	for x := range b.hist {
 
-		fmt.Printf("%v,", b.hist[x])
+		_ = x
+		//fmt.Printf("%v,", b.hist[x])
 
 	}
-	println()
+	//println()
 
 }

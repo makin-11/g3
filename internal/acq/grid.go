@@ -40,10 +40,10 @@ func (g *grid) reset() { g.cnt = 0 }
 
 func (g *grid) doppler(n int) float64 { return -g.max + g.step*float64(n) }
 
-// todo: return codephase as chip unit. not sample unit. ex) ok: 0.0 =1023.0 /Now:0.0~4092.0
-func (g *grid) findPeak() (float64, float64, bool) {
+func (g *grid) findPeak() (float64, int, bool) {
 
-	fbin, pos, p1, p2 := 0, 0, 0.0, 0.0
+	fbin, pos := 0, 0  // freq bin , peak position
+	p1, p2 := 0.0, 0.0 // peak , second peak
 
 	// first peak search
 	for i := 0; i < g.binLen(); i++ {
@@ -52,7 +52,6 @@ func (g *grid) findPeak() (float64, float64, bool) {
 			if v > p1 {
 				p1 = v
 				fbin, pos = i, j
-
 			}
 		}
 	}
@@ -66,12 +65,9 @@ func (g *grid) findPeak() (float64, float64, bool) {
 	}
 
 	peakFd := g.doppler(fbin)
-
-	// acquisition decision
-
 	ok := p1/p2 > 2.5
 
 	fmt.Printf("AcqFd:%.3f codeStart:%v AcqRatio:%.1f \n", peakFd, pos, p1/p2)
 
-	return peakFd, float64(pos), ok // todo
+	return peakFd, pos, ok
 }

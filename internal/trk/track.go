@@ -10,8 +10,7 @@ import (
 )
 
 const (
-	fL1      = 1575.42e6
-	chipRate = 1.023e6
+	fL1 = 1575.42e6
 )
 
 type Corr struct{ E, P, L complex128 }
@@ -48,6 +47,7 @@ type Result struct {
 func NewTracker(key gnss.SigKey, codes *code.Codes, cfg *config.Cfg) *Tracker {
 	t := &Tracker{
 		sigkey: key, fs: cfg.Fs, code: codes.Get(key),
+		fc:    key.Id.CodeRate(),
 		lo:    1,
 		BnFLL: 10, BnPLL: 15, BnDLL: 1, PullIn: 500,
 	}
@@ -55,10 +55,10 @@ func NewTracker(key gnss.SigKey, codes *code.Codes, cfg *config.Cfg) *Tracker {
 }
 
 func (t *Tracker) Init(a acq.Result) {
-	t.fc = chipRate * (1 + a.Fd/fL1)
+	t.fc = t.fc * (1 + a.Fd/fL1)
 	t.fd = a.Fd
 	t.retune()
-	t.codePhase = math.Mod(1023-float64(a.Pha)*t.cs, 1023)
+	t.codePhase = math.Mod(1023-float64(a.CodeStart)*t.cs, 1023)
 
 }
 
@@ -101,7 +101,7 @@ func (t *Tracker) update(r Corr, T float64) {
 	if e, l := cmplx.Abs(r.E), cmplx.Abs(r.L); e+l > 0 {
 		errCode = (1 - 0.5) * (e - l) / (e + l)
 	}
-	t.fc = chipRate*(1+(t.fd)/fL1) + 4*t.BnDLL*errCode
+	t.fc = t.fc*(1+(t.fd)/fL1) + 4*t.BnDLL*errCode
 }
 
 func (t *Tracker) Track(iq []complex128) Result {
