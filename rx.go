@@ -31,6 +31,12 @@ func NewReceiver(cfg *config.Cfg) *Receiver {
 	return r
 }
 
+func (r *Receiver) OnPrompt(fn func(sk gnss.SigKey, p complex128)) {
+	for _, ch := range r.Channels {
+		ch.onPrompt = fn
+	}
+}
+
 // aiueo aiueo aiueo
 func (r *Receiver) Process(iq []complex128) {
 
@@ -43,7 +49,7 @@ func (r *Receiver) Process(iq []complex128) {
 func (r *Receiver) ProcessDebug(iq []complex128, num uint8) {
 
 	for _, ch := range r.Channels {
-		if ch.key.Id == 0 && ch.key.Prn == num {
+		if ch.key.Id == gnss.GPSL1CA && ch.key.Prn == num {
 			ch.update(iq)
 		}
 	}
@@ -51,11 +57,12 @@ func (r *Receiver) ProcessDebug(iq []complex128, num uint8) {
 }
 
 type channel struct {
-	key   gnss.SigKey
-	stage Stage
-	acq   acq.Acquirer
-	trk   *trk.Tracker
-	bsy   *trk.BitSync
+	key      gnss.SigKey
+	stage    Stage
+	acq      acq.Acquirer
+	trk      *trk.Tracker
+	bsy      *trk.BitSync
+	onPrompt func(sk gnss.SigKey, p complex128) // callback function.
 }
 
 type Stage int
@@ -85,36 +92,44 @@ func newChannel(key gnss.SigKey, codes *code.Codes, lut *acq.Lut, cfg *config.Cf
 
 }
 
+func (c *channel) emit(p complex128) {
+	if c.onPrompt != nil {
+		c.onPrompt(c.key, p)
+	}
+}
+
 func (c *channel) update(iq []complex128) {
 
 	switch c.stage {
 
 	case Acq:
 		fmt.Printf("Prn:%v\n", c.key.Prn)
-		res := c.acq.Acquire(iq)
+		r := c.acq.Acquire(iq)
 
-		if res.Ok {
-			c.trk.Init(res)
+		if r.Ok {
+			c.trk.Init(r)
 			c.stage = Track
 			println("tracking start")
 		}
 
 	case Track:
 
-		res := c.trk.Track(iq)
+		r := c.trk.Track(iq)
+		c.emit(r.P)
 
-		if res.Ok {
+		if r.Ok {
 			// c.Bitsync.init()
 			c.stage = BitSync
-			c.bsy.Init(res.P)
+			c.bsy.Init(r.P)
 
 			print("BitSync start:")
 		}
 
 	case BitSync:
 
-		res := c.trk.Track(iq)
-		c.bsy.Push(res.P)
+		r := c.trk.Track(iq)
+		c.emit(r.P)
+		c.bsy.Push(r.P)
 
 	}
 }

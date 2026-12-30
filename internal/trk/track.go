@@ -9,16 +9,12 @@ import (
 	"math/cmplx"
 )
 
-const (
-	fL1 = 1575.42e6
-)
-
 type Corr struct{ E, P, L complex128 }
 
 type Tracker struct {
-	sigkey gnss.SigKey
-	fs     float64
-	code   []int8
+	sk   gnss.SigKey
+	fs   float64
+	code []int8
 
 	codePhase float64
 	fc        float64
@@ -41,12 +37,12 @@ type Tracker struct {
 type Result struct {
 	Key gnss.SigKey
 	P   complex128
-	Ok  bool
+	Ok  bool // reach chip cycle
 }
 
 func NewTracker(key gnss.SigKey, codes *code.Codes, cfg *config.Cfg) *Tracker {
 	t := &Tracker{
-		sigkey: key, fs: cfg.Fs, code: codes.Get(key),
+		sk: key, fs: cfg.Fs, code: codes.Get(key),
 		fc:    key.Id.CodeRate(),
 		lo:    1,
 		BnFLL: 10, BnPLL: 15, BnDLL: 1, PullIn: 500,
@@ -55,7 +51,7 @@ func NewTracker(key gnss.SigKey, codes *code.Codes, cfg *config.Cfg) *Tracker {
 }
 
 func (t *Tracker) Init(a acq.Result) {
-	t.fc = t.fc * (1 + a.Fd/fL1)
+	t.fc = t.fc * (1 + a.Fd/t.sk.Id.FreqHz())
 	t.fd = a.Fd
 	t.retune()
 	t.codePhase = math.Mod(1023-float64(a.CodeStart)*t.cs, 1023)
@@ -101,11 +97,11 @@ func (t *Tracker) update(r Corr, T float64) {
 	if e, l := cmplx.Abs(r.E), cmplx.Abs(r.L); e+l > 0 {
 		errCode = (1 - 0.5) * (e - l) / (e + l)
 	}
-	t.fc = t.fc*(1+(t.fd)/fL1) + 4*t.BnDLL*errCode
+	t.fc = t.fc*(1+(t.fd)/t.sk.Id.FreqHz()) + 4*t.BnDLL*errCode
 }
 
 func (t *Tracker) Track(iq []complex128) Result {
-	r := Result{Key: t.sigkey}
+	r := Result{Key: t.sk}
 	const d = 0.5 // Early/Late のずらし量 [chip]a
 	for _, s := range iq {
 		v := (s) * t.lo
