@@ -41,16 +41,16 @@ func main() {
 	defer out.Close()
 	w := bufio.NewWriter(out)
 	defer w.Flush()
-	fmt.Fprintln(w, "ms,prn,i,q")
+	fmt.Fprintln(w, "ms,prn,i,q,fd")
 
 	// Receiver生成
 	rx := g3.NewReceiver(cfg)
 	ms := 0
-	rx.OnPrompt(func(sk gnss.SigKey, p complex128) {
-		fmt.Fprintf(w, "%d,%d,%f,%f\n", ms, sk.Prn, real(p), imag(p))
+	rx.OnPrompt(func(sk gnss.SigKey, p complex128, fd float64) {
+		fmt.Fprintf(w, "%d,%d,%f,%f,%f\n", ms, sk.Prn, real(p), imag(p), fd)
 	})
 
-	for i := 0; i < (*sec)*100; i++ {
+	for i := 0; i < (*sec)*1000; i++ {
 		ms = i
 		iq, err := f.ReadIQ()
 		if err != nil {

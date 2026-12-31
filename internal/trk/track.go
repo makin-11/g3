@@ -21,8 +21,8 @@ type Tracker struct {
 	fd        float64
 
 	acc Corr
-	ns  int // number of sample.
-	cs  float64
+	ns  int     // number of sample.
+	cs  float64 // chip per sample
 	lo  complex128
 	rot complex128
 
@@ -37,6 +37,7 @@ type Tracker struct {
 type Result struct {
 	Key gnss.SigKey
 	P   complex128
+	Fd  float64
 	Ok  bool // reach chip cycle
 }
 
@@ -51,10 +52,11 @@ func NewTracker(key gnss.SigKey, codes *code.Codes, cfg *config.Cfg) *Tracker {
 }
 
 func (t *Tracker) Init(a acq.Result) {
+	codelen := float64(len(t.code))
 	t.fc = t.fc * (1 + a.Fd/t.key.Id.FreqHz())
 	t.fd = a.Fd
 	t.retune()
-	t.codePhase = math.Mod(1023-float64(a.CodeStart)*t.cs, 1023)
+	t.codePhase = math.Mod(codelen-float64(a.CodeStart)*t.cs, codelen)
 
 }
 
@@ -64,7 +66,7 @@ func (t *Tracker) retune() {
 	t.lo /= complex(cmplx.Abs(t.lo), 0)
 }
 
-func (t *Tracker) chip(c float64) int8 { return t.code[int(c+1023)%1023] }
+func (t *Tracker) chip(c float64) int8 { return t.code[(int(c)+len(t.code))%len(t.code)] }
 
 func (t *Tracker) update(r Corr, T float64) {
 	fc0, fd0 := t.key.Id.CodeRate(), t.key.Id.FreqHz()
@@ -100,6 +102,7 @@ func (t *Tracker) update(r Corr, T float64) {
 }
 
 func (t *Tracker) Track(iq []complex128) Result {
+	codelen := float64(len(t.code))
 	out := Result{Key: t.key}
 	const d = 0.5 // Early/Late のずらし量 [chip]a
 	for _, s := range iq {
@@ -112,10 +115,10 @@ func (t *Tracker) Track(iq []complex128) Result {
 		t.ns++
 
 		t.codePhase += t.cs
-		if t.codePhase >= 1023 { // エポック：1周期分そろった
-			t.codePhase -= 1023
+		if t.codePhase >= codelen { // エポック：1周期分そろった
+			t.codePhase -= codelen
 			t.update(t.acc, float64(t.ns)/t.fs)
-			out.Ok, out.P = true, t.acc.P
+			out.Ok, out.P, out.Fd = true, t.acc.P, t.pllInt
 			t.acc, t.ns = Corr{}, 0
 			t.retune()
 		}

@@ -31,7 +31,7 @@ func NewReceiver(cfg *config.Cfg) *Receiver {
 	return r
 }
 
-func (r *Receiver) OnPrompt(fn func(sk gnss.SigKey, p complex128)) {
+func (r *Receiver) OnPrompt(fn func(sk gnss.SigKey, p complex128, fd float64)) {
 	for _, ch := range r.Channels {
 		ch.onPrompt = fn
 	}
@@ -62,7 +62,7 @@ type channel struct {
 	acq      acq.Acquirer
 	trk      *trk.Tracker
 	bsy      *trk.BitSync
-	onPrompt func(sk gnss.SigKey, p complex128) // callback function.
+	onPrompt func(sk gnss.SigKey, p complex128, fd float64) // callback function.
 }
 
 type Stage int
@@ -92,9 +92,9 @@ func newChannel(key gnss.SigKey, codes *code.Codes, lut *acq.Lut, cfg *config.Cf
 
 }
 
-func (c *channel) emit(p complex128) {
+func (c *channel) emit(p complex128, fd float64) {
 	if c.onPrompt != nil {
-		c.onPrompt(c.key, p)
+		c.onPrompt(c.key, p, fd)
 	}
 }
 
@@ -115,7 +115,7 @@ func (c *channel) update(iq []complex128) {
 	case Track:
 
 		r := c.trk.Track(iq)
-		c.emit(r.P)
+		c.emit(r.P, r.Fd)
 
 		if r.Ok {
 			// c.Bitsync.init()
@@ -128,7 +128,7 @@ func (c *channel) update(iq []complex128) {
 	case BitSync:
 
 		r := c.trk.Track(iq)
-		c.emit(r.P)
+		c.emit(r.P, r.Fd)
 		c.bsy.Push(r.P)
 
 	}
